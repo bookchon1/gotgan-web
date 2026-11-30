@@ -42,6 +42,8 @@ export const PROFILE_SECTIONS: Record<string, string[]> = {
   ksh: ['edu', 'cert', 'career'],
   dorae: [],
   lab: ['lab_arch', 'lab_paint', 'lab_form'],
+  hok: ['lab_arch', 'lab_paint', 'lab_form'],
+  ihk: ['lab_arch', 'lab_paint', 'lab_form'],
 }
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 

@@ -4,9 +4,21 @@ import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner } from '../components/States'
 import {
-  PROFILE_SECTIONS, secDef, introItem, secItem, textItem,
+  PROFILE_SECTIONS, secDef, introItem, secItem, textItem, docItem,
   type PackItem, type PromoPrivate, type PromoProfile, type PromoRecord, type PromoText,
 } from '../lib/promo'
+
+interface FileRow { id: string; title: string; folder_id: string | null; file_path: string | null; file_name: string | null; file_size: number | null }
+interface FolderRow { id: string; name: string; parent_id: string | null }
+const normName = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+const fmtSize = (n: number | null) => (n == null ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`)
+async function openFile(path: string | null) {
+  if (!path) return
+  const w = window.open('', '_blank')
+  const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
+  if (error || !data) { w?.close(); alert(error?.message ?? '파일을 열지 못했습니다.'); return }
+  if (w) w.location.href = data.signedUrl
+}
 
 /** 홍보 부서자료 — 프로필·홍보글·이력. 체크하면 꾸러미에 담김 */
 export function PromoKit({ canManage, pack, setPack }: {
@@ -25,12 +37,53 @@ export function PromoKit({ canManage, pack, setPack }: {
   const txtQ = useQuery<PromoText[]>(async () => await supabase.from('promo_texts').select('*').order('sort'), [])
   const privQ = useQuery<PromoPrivate[]>(async () => await supabase.from('promo_profile_private').select('*'), [isAdmin])
 
+  const fileQ = useQuery<FileRow[]>(async () => await supabase.from('documents').select('id,title,folder_id,file_path,file_name,file_size').eq('dept_key', 'promotion').not('file_path', 'is', null).limit(3000), [])
+  const folderQ = useQuery<FolderRow[]>(async () => await supabase.from('document_folders').select('id,name,parent_id').eq('dept_key', 'promotion'), [])
+  const [openFiles, setOpenFiles] = useState<Record<string, boolean>>({})
+
   const profiles = profQ.data ?? []
   const p = profiles.find((x) => x.key === cur) ?? profiles[0]
   const priv = (privQ.data ?? []).find((x) => x.profile_key === p?.key) ?? null
   const texts = (txtQ.data ?? []).filter((t) => t.profile_key === p?.key)
   const recs = recQ.data ?? []
   const secKeys = p ? PROFILE_SECTIONS[p.key] ?? [] : []
+
+  // 노션처럼: 프로필 이름의 폴더 아래, 항목 제목과 같은 이름의 폴더에 있는 파일이 그 항목에 붙는다
+  const files = fileQ.data ?? []
+  const folders = folderQ.data ?? []
+  const filesBy = useMemo(() => {
+    const byId = new Map(folders.map((f) => [f.id, f]))
+    const under = (id: string | null, rootId: string) => { for (let c = id, n = 0; c && n < 12; n++) { if (c === rootId) return true; c = byId.get(c)?.parent_id ?? null } return false }
+    const root = p ? folders.find((f) => !f.parent_id && normName(f.name) === normName(p.name)) : undefined
+    const mine = root ? files.filter((d) => under(d.folder_id, root.id)) : []
+    const path = (id: string | null) => { const o: string[] = []; for (let c = id, n = 0; c && c !== root?.id && n < 12; n++) { const f = byId.get(c); if (!f) break; o.unshift(f.name); c = f.parent_id } return o }
+    const byTitle = new Map<string, FileRow[]>()
+    for (const d of mine) { const own = byId.get(d.folder_id ?? '')?.name; if (own) { const k = normName(own); byTitle.set(k, [...(byTitle.get(k) ?? []), d]) } }
+    return { mine, path, byTitle }
+  }, [files, folders, p])
+  const recFiles = (r: PromoRecord) => filesBy.byTitle.get(normName(r.title)) ?? []
+  const claimed = useMemo(() => {
+    const t = new Set(recs.filter((r) => r.profile_key === p?.key).map((r) => normName(r.title)))
+    return t
+  }, [recs, p])
+  const looseFiles = filesBy.mine.filter((d) => { const own = folders.find((f) => f.id === d.folder_id)?.name; return !(own && claimed.has(normName(own))) })
+  const toggleFile = (d: FileRow) => toggle(docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))
+  const addAllFiles = (list: FileRow[]) => {
+    const keys = new Set(pack.map((x) => x.key))
+    setPack([...pack, ...list.filter((d) => !keys.has(`doc:${d.id}`)).map((d) => docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))])
+  }
+  const fileList = (list: FileRow[]) => (
+    <div className="pk-files">
+      {list.map((d) => (
+        <div key={d.id} className="pk-file">
+          <label className="pk-cb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
+          <button className="pk-fn" onClick={() => openFile(d.file_path)} title="열기">{d.file_name ?? d.title}</button>
+          <span className="pk-fs">{fmtSize(d.file_size)}</span>
+        </div>
+      ))}
+      {list.length > 1 && <button className="btn txt" onClick={() => addAllFiles(list)}>모두 꾸러미에 담기</button>}
+    </div>
+  )
 
   const inPack = (key: string) => pack.find((i) => i.key === key)
   const toggle = (it: PackItem) => setPack(inPack(it.key) ? pack.filter((x) => x.key !== it.key) : [...pack, it])
@@ -146,7 +199,7 @@ export function PromoKit({ canManage, pack, setPack }: {
           )}
 
           {secKeys.length === 0 && (
-            <div className="pk-card pk-note">{p.name}의 사진·파일은 위 <b>파일</b> 탭에서 올리고 확인합니다.</div>
+            <div className="pk-card pk-note">{p.name}의 사진·파일은 위 <b>파일</b> 탭에서 올리면 여기에도 나타납니다.</div>
           )}
 
           {secKeys.map((sk) => {
@@ -182,9 +235,14 @@ export function PromoKit({ canManage, pack, setPack }: {
                           <label className="pk-cb"><input type="checkbox" checked={on} onChange={() => toggleRow(sk, all, r)} /></label>
                           <span className="pk-yr">{r.year ?? ''}</span>
                           <div className="pk-rt">
-                            <div>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}</div>
+                            <div>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}
+                              {recFiles(r).length > 0 && (
+                                <button className="pk-clip" onClick={() => setOpenFiles({ ...openFiles, [r.id]: !openFiles[r.id] })} title="첨부파일">📎 {recFiles(r).length}</button>
+                              )}
+                            </div>
                             {meta && <div className="pk-meta">{meta}</div>}
                             {def.k === 'work' && r.detail && <div className="pk-det">{r.detail}</div>}
+                            {openFiles[r.id] && fileList(recFiles(r))}
                           </div>
                           {canManage && (
                             <span className="pk-ra">
@@ -201,6 +259,17 @@ export function PromoKit({ canManage, pack, setPack }: {
               </section>
             )
           })}
+          {looseFiles.length > 0 && (
+            <section className="pk-card">
+              <div className="pk-ch"><h3>자료 파일 <small>{looseFiles.length}개 · 프로필·약력·사진 등</small></h3></div>
+              {Array.from(new Set(looseFiles.map((d) => filesBy.path(d.folder_id).join(' / ')))).sort().map((g) => (
+                <div key={g}>
+                  <div className="pk-fg">{g || '(루트)'}</div>
+                  {fileList(looseFiles.filter((d) => filesBy.path(d.folder_id).join(' / ') === g))}
+                </div>
+              ))}
+            </section>
+          )}
         </>
       )}
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { copyPack, mailPack, printPack, resolveRefs, toRef, zipPack, type PackItem, type PackRef } from '../lib/promo'
+import { PackPreview } from './PackPreview'
+import { copyPack, mailPack, resolveRefs, toRef, zipPack, type PackItem, type PackRef } from '../lib/promo'
 
 interface SavedPack { id: string; name: string; items: PackRef[]; created_at: string }
 
@@ -17,6 +18,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
   const [busy, setBusy] = useState<string | null>(null)
   const [saved, setSaved] = useState<SavedPack[]>([])
   const [loaded, setLoaded] = useState<string | null>(null)
+  const [preview, setPreview] = useState(false)
 
   async function loadSaved() {
     const { data } = await supabase.from('doc_packs').select('*').eq('dept_key', deptKey).order('created_at', { ascending: false })
@@ -79,7 +81,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
                   <button title="빼기" onClick={() => setItems(items.filter((x) => x.key !== it.key))}>✕</button>
                 </div>
               ))}
-              {hasFile && <div className="pk-warn">한글(HWP)·PDF 파일은 화면에서 바로 인쇄되지 않습니다. 인쇄 창에서 내려받아 각 프로그램으로 인쇄하세요. 메일에는 첨부 대신 내려받기 링크(7일 유효)가 들어갑니다.</div>}
+              {hasFile && <div className="pk-warn">한글(HWP)·PDF 파일은 화면에서 바로 인쇄되지 않습니다. 미리보기 창에서 내려받아 각 프로그램으로 인쇄하세요. 메일에는 첨부 대신 내려받기 링크(7일 유효)가 들어갑니다.</div>}
             </div>
             <div className="pk-saved">
               <div className="pk-h">저장해 둔 꾸러미</div>
@@ -99,7 +101,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
           <b>꾸러미 {items.length}</b>{loaded ? <small>{loaded}</small> : null}<span>{open ? '▾' : '▴'}</span>
         </button>
         <div className="pk-acts">
-          <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => run('print', () => printPack(items, title))}>인쇄</button>
+          <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => setPreview(true)}>미리보기·인쇄</button>
           <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => run('mail', () => mailPack(items, title))}>메일</button>
           <button className="pk-b" disabled={!items.length || !!busy} onClick={() => run('zip', () => zipPack(items, title, (m) => setBusy(m)))}>zip</button>
           <button className="pk-b" disabled={!items.length || !!busy} onClick={() => run('copy', async () => { alert((await copyPack(items)) ? '글 내용이 복사되었습니다.' : '복사하지 못했습니다.') })}>글 복사</button>
@@ -108,6 +110,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
         </div>
         {busy && busy.length > 6 && <span className="pk-busy">{busy}</span>}
       </div>
+      {preview && <PackPreview items={items} title={title} onClose={() => setPreview(false)} />}
     </div>
   )
 }

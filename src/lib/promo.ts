@@ -47,8 +47,11 @@ export const PROFILE_SECTIONS: Record<string, string[]> = {
 }
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 
+/** 목록 한 줄 (head 는 글로 풀어 쓴 형태, year·title·meta 는 표·디자인용) */
+export interface PackBlock { head: string; body?: string; year?: string; title?: string; meta?: string }
+
 /** 한 항목을 글로 풀어 쓰기 (인쇄·메일·txt 공통) */
-export function recBlock(sec: string, r: PromoRecord): { head: string; body?: string } {
+export function recBlock(sec: string, r: PromoRecord): PackBlock {
   const meta: (string | null)[] = []
   if (sec === 'work') meta.push(r.place ? (/^[\d.*\s]+$/.test(r.place) ? `${r.place}cm` : r.place) : null, r.org)
   else if (sec === 'cert' || sec === 'edu' || sec === 'award') meta.push(r.org, r.detail)
@@ -57,14 +60,14 @@ export function recBlock(sec: string, r: PromoRecord): { head: string; body?: st
   else if (sec.startsWith('lab_')) meta.push(r.place)
   const m = meta.filter(Boolean).join(' · ')
   const head = `${r.year ? r.year + '  ' : ''}${r.title}${m ? ` — ${m}` : ''}${r.link ? `\n${r.link}` : ''}`
-  return { head, body: sec === 'work' && r.detail ? r.detail : undefined }
+  return { head, body: sec === 'work' && r.detail ? r.detail : undefined, year: r.year ?? '', title: r.title, meta: m }
 }
 
 // ── 꾸러미 항목 ──
 export type PackItem =
   | { key: string; kind: 'doc'; id: string; title: string; file_path: string | null; file_name: string | null; body: string | null }
   | { key: string; kind: 'text'; id: string; title: string; text: string }
-  | { key: string; kind: 'sec'; profile: string; section: string; title: string; rowIds: string[]; blocks: { head: string; body?: string }[] }
+  | { key: string; kind: 'sec'; profile: string; section: string; title: string; rowIds: string[]; blocks: PackBlock[] }
   | { key: string; kind: 'intro'; profile: string; title: string; text: string; withContact: boolean }
 
 export type PackRef =
@@ -151,54 +154,11 @@ export function packText(items: PackItem[]): string {
   return items.filter((i) => i.kind !== 'doc' || i.body).map(itemText).join('\n\n')
 }
 
-async function signed(path: string, secs: number): Promise<string | null> {
+export async function signed(path: string, secs: number): Promise<string | null> {
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, secs)
   return data?.signedUrl ?? null
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const para = (s: string) => esc(s).replace(/\n/g, '<br>')
-
-/** 인쇄 창 열기: 글은 본문으로, 이미지는 그대로, PDF·한글 파일은 화면 안내(내려받아 인쇄) */
-export async function printPack(items: PackItem[], title: string): Promise<void> {
-  const w = window.open('', '_blank')
-  if (!w) { alert('팝업이 차단되었습니다. 이 사이트의 팝업을 허용해 주세요.'); return }
-  w.document.write('<p style="font-family:sans-serif;padding:24px">인쇄할 내용을 준비하는 중…</p>')
-  const parts: string[] = []
-  const notes: string[] = []
-  for (const it of items) {
-    if (it.kind === 'text' || it.kind === 'intro') {
-      parts.push(`<section><h2>${esc(it.title)}</h2><p>${para(it.text)}</p></section>`)
-    } else if (it.kind === 'sec') {
-      parts.push(`<section><h2>${esc(it.title)}</h2><ul>${it.blocks.map((b) => `<li>${para(b.head)}${b.body ? `<div class="bd">${para(b.body)}</div>` : ''}</li>`).join('')}</ul></section>`)
-    } else {
-      if (it.body) parts.push(`<section><h2>${esc(it.title)}</h2><p>${para(it.body)}</p></section>`)
-      if (it.file_path && isImage(it.file_name)) {
-        const u = await signed(it.file_path, 3600)
-        if (u) parts.push(`<section class="img"><h2>${esc(it.title)}</h2><img src="${u}" alt=""></section>`)
-      } else if (it.file_path) {
-        const u = await signed(it.file_path, 3600)
-        notes.push(`<li>${esc(it.file_name ?? it.title)} ${u ? `— <a href="${u}" target="_blank">열기·내려받기</a>` : ''}</li>`)
-      }
-    }
-  }
-  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-  body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#111;margin:0;padding:28px 36px;line-height:1.65;font-size:13px}
-  h1{font-size:20px;margin:0 0 18px} h2{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:1.5px solid #2C6049;color:#224B39}
-  p{margin:0} ul{margin:0;padding-left:18px} li{margin:0 0 4px} .bd{color:#444;font-size:12px;margin:2px 0 6px}
-  img{max-width:100%;max-height:240mm;display:block;margin:6px auto} section{break-inside:avoid-page}
-  .note{margin-top:28px;padding:12px 14px;background:#FBEEDA;border-radius:8px;font-size:12.5px}
-  .bar{position:sticky;top:0;background:#fff;padding:8px 0;margin-bottom:8px}
-  .bar button{height:36px;padding:0 16px;border-radius:8px;border:1px solid #2C6049;background:#2C6049;color:#fff;font:inherit;cursor:pointer}
-  @media print{.no-print{display:none!important} body{padding:0}}
-  </style></head><body>
-  <div class="bar no-print"><button onclick="window.print()">인쇄</button></div>
-  <h1>${esc(title)}</h1>${parts.join('')}
-  ${notes.length ? `<div class="note no-print"><b>화면에서 바로 인쇄할 수 없는 파일</b> (PDF·한글 등) — 내려받아 각 프로그램에서 인쇄하세요.<ul>${notes.join('')}</ul></div>` : ''}
-  <script>window.addEventListener('load',function(){setTimeout(function(){window.print()},400)})</script>
-  </body></html>`
-  w.document.open(); w.document.write(html); w.document.close()
-}
 
 /** 메일 작성창 열기 (파일은 7일간 유효한 내려받기 링크로 본문에 넣음) */
 export async function mailPack(items: PackItem[], title: string): Promise<void> {

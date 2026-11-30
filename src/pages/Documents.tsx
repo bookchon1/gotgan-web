@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { AREAS } from '../data/areas'
 import { PageHead } from '../components/PageHead'
@@ -8,6 +8,9 @@ import { useQuery } from '../lib/useQuery'
 import { mmdd } from '../lib/format'
 import { useAuth } from '../lib/auth'
 import { unzipSync } from 'fflate'
+import { PackBar } from '../components/PackBar'
+import { PromoKit } from './PromoKit'
+import { docItem, type PackItem } from '../lib/promo'
 import type { GotganDocument, Employee, DocumentFolder } from '../types/db'
 
 const SCOPE_BADGE: Record<string, string> = {
@@ -35,17 +38,22 @@ function fixName(n: string): string {
   return out.normalize('NFC')
 }
 
-async function expandZip(zip: File): Promise<UpItem[]> {
+/** 노션 내보내기 이름 정리: 폴더 이름 뒤 32자리 번호 제거, 노션 페이지(md·csv)는 파일이 아니므로 제외 */
+const NOTION_ID = /\s[0-9a-f]{32}(?=$|\.)/i
+async function expandZip(zip: File, depth = 0): Promise<UpItem[]> {
   const data = unzipSync(new Uint8Array(await zip.arrayBuffer()))
   const items: UpItem[] = []
   for (const [raw, bytes] of Object.entries(data)) {
     const full = fixName(raw)
     if (full.endsWith('/') || JUNK.test(full)) continue
-    const parts = full.split('/').filter(Boolean)
+    const parts = full.split('/').filter(Boolean).map((p) => p.replace(/\s[0-9a-f]{32}$/i, ''))
     const name = parts.pop()
     if (!name) continue
     const ext = name.split('.').pop()?.toLowerCase() ?? ''
-    items.push({ dirs: parts, name, file: new File([bytes as BlobPart], name, { type: MIME[ext] ?? 'application/octet-stream' }) })
+    if (/\.(md|csv)$/i.test(raw) && NOTION_ID.test(raw)) continue
+    const file = new File([bytes as BlobPart], name, { type: MIME[ext] ?? 'application/octet-stream' })
+    if (ext === 'zip' && depth < 3) { items.push(...(await expandZip(file, depth + 1))); continue } // 노션은 zip 안에 zip(Part-1)을 넣음
+    items.push({ dirs: parts, name, file })
   }
   return items
 }
@@ -77,10 +85,39 @@ export default function Documents() {
   const areaInfo = AREAS.find((a) => a.id === area)
   if (!areaInfo) return <Navigate to="/documents" replace />
   if (areaInfo.adminOnly && me && me.role !== 'admin') return <Navigate to="/" replace />
-  return <DeptDocs key={area} area={area} label={areaInfo.label} />
+  return <DocsShell key={area} area={area} label={areaInfo.label} />
 }
 
-function DeptDocs({ area, label }: { area: string; label: string }) {
+/** 부서자료 껍데기: 꾸러미(고른 항목)는 프로필·파일 화면이 함께 쓴다 */
+function DocsShell({ area, label }: { area: string; label: string }) {
+  const { me } = useAuth()
+  const canManage = me?.role === 'admin' || (!!me?.dept_key && me.dept_key === area)
+  const hasKit = area === 'promotion'
+  const [tab, setTab] = useState<'kit' | 'files'>(hasKit ? 'kit' : 'files')
+  const [pack, setPack] = useState<PackItem[]>([])
+  const tabs: ReactNode = hasKit ? (
+    <div className="pk-top" role="tablist">
+      <button role="tab" aria-selected={tab === 'kit'} className={tab === 'kit' ? 'on' : ''} onClick={() => setTab('kit')}>프로필·홍보글·이력</button>
+      <button role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'on' : ''} onClick={() => setTab('files')}>파일</button>
+    </div>
+  ) : null
+  return (
+    <>
+      {hasKit && tab === 'kit' ? (
+        <div className="page on">
+          <PageHead eyebrow="DEPARTMENT FILES" title={`${label} 부서자료`} />
+          {tabs}
+          <PromoKit canManage={canManage} pack={pack} setPack={setPack} />
+        </div>
+      ) : (
+        <DeptDocs area={area} label={label} tabs={tabs} pack={pack} setPack={setPack} />
+      )}
+      <PackBar deptKey={area} items={pack} setItems={setPack} canSave={canManage} />
+    </>
+  )
+}
+
+function DeptDocs({ area, label, tabs, pack, setPack }: { area: string; label: string; tabs: ReactNode; pack: PackItem[]; setPack: (v: PackItem[]) => void }) {
   const { me } = useAuth()
   const [q, setQ] = useState('')
   const [editDoc, setEditDoc] = useState<GotganDocument | 'new' | null>(null)
@@ -303,6 +340,7 @@ function DeptDocs({ area, label }: { area: string; label: string }) {
           </div>
         }
       />
+      {tabs}
 
       <section className="panel dx">
         <aside className="dx-tree" aria-label="폴더">
@@ -350,6 +388,7 @@ function DeptDocs({ area, label }: { area: string; label: string }) {
             <table className="dx-tbl">
               <thead>
                 <tr>
+                  <th style={{ width: 34 }} title="꾸러미에 담기"></th>
                   <th>이름</th>
                   <th>유형</th>
                   <th>첨부</th>
@@ -359,13 +398,14 @@ function DeptDocs({ area, label }: { area: string; label: string }) {
                 </tr>
               </thead>
               <tbody>
-                {docQ.loading && <LoadingRow cols={6} />}
+                {docQ.loading && <LoadingRow cols={7} />}
                 {!q && folderId !== 'none' &&
                   shownFolders.map((f) => {
                     const ids = descIds(f.id)
                     const n = all.filter((d) => d.folder_id && ids.includes(d.folder_id)).length
                     return (
                       <tr key={f.id} className={`dx-dir${overId === f.id ? ' drop' : ''}`} onClick={() => setFolderId(f.id)} style={{ cursor: 'pointer' }} {...dnd.drag('folder', f.id, canManage)} {...dnd.drop(f.id)}>
+                        <td></td>
                         <td>
                           <span className="owner">
                             <span className="av-s" style={{ borderRadius: 7, background: 'transparent', fontSize: 16 }}>📁</span>
@@ -391,6 +431,10 @@ function DeptDocs({ area, label }: { area: string; label: string }) {
                 {!docQ.loading &&
                   list.map((d) => (
                     <tr key={d.id} onClick={() => setDetail(d)} style={{ cursor: 'pointer' }} {...dnd.drag('doc', d.id, canEdit(d))}>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" className="pk-chk" aria-label="꾸러미에 담기" checked={pack.some((x) => x.key === `doc:${d.id}`)}
+                          onChange={() => setPack(pack.some((x) => x.key === `doc:${d.id}`) ? pack.filter((x) => x.key !== `doc:${d.id}`) : [...pack, docItem(d)])} />
+                      </td>
                       <td>
                         <span className="owner">
                           <span className="av-s" style={{ borderRadius: 7 }}>📄</span>
@@ -413,7 +457,7 @@ function DeptDocs({ area, label }: { area: string; label: string }) {
                       <td className="tnum" style={{ color: 'var(--muted)' }}>{mmdd(d.updated_at || d.created_at)}</td>
                     </tr>
                   ))}
-                {!docQ.loading && list.length === 0 && (q || folderId === 'none' || shownFolders.length === 0) && !docQ.error && <EmptyRow cols={6} text="비어 있습니다." />}
+                {!docQ.loading && list.length === 0 && (q || folderId === 'none' || shownFolders.length === 0) && !docQ.error && <EmptyRow cols={7} text="비어 있습니다." />}
               </tbody>
             </table>
           </div>

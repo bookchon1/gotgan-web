@@ -1,0 +1,312 @@
+import { useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useQuery } from '../lib/useQuery'
+import { useAuth } from '../lib/auth'
+import { ErrorBanner } from '../components/States'
+import {
+  PROFILE_SECTIONS, secDef, introItem, secItem, textItem,
+  type PackItem, type PromoPrivate, type PromoProfile, type PromoRecord, type PromoText,
+} from '../lib/promo'
+
+/** 홍보 부서자료 — 프로필·홍보글·이력. 체크하면 꾸러미에 담김 */
+export function PromoKit({ canManage, pack, setPack }: {
+  canManage: boolean; pack: PackItem[]; setPack: (v: PackItem[]) => void
+}) {
+  const { me } = useAuth()
+  const isAdmin = me?.role === 'admin'
+  const [cur, setCur] = useState('kdr')
+  const [q, setQ] = useState('')
+  const [openSec, setOpenSec] = useState<Record<string, boolean>>({})
+  const [editRec, setEditRec] = useState<{ rec: PromoRecord | null; section: string } | null>(null)
+  const [editText, setEditText] = useState<PromoText | 'new' | null>(null)
+
+  const profQ = useQuery<PromoProfile[]>(async () => await supabase.from('promo_profiles').select('*').order('sort'), [])
+  const recQ = useQuery<PromoRecord[]>(async () => await supabase.from('promo_records').select('*').order('sort').limit(2000), [])
+  const txtQ = useQuery<PromoText[]>(async () => await supabase.from('promo_texts').select('*').order('sort'), [])
+  const privQ = useQuery<PromoPrivate[]>(async () => await supabase.from('promo_profile_private').select('*'), [isAdmin])
+
+  const profiles = profQ.data ?? []
+  const p = profiles.find((x) => x.key === cur) ?? profiles[0]
+  const priv = (privQ.data ?? []).find((x) => x.profile_key === p?.key) ?? null
+  const texts = (txtQ.data ?? []).filter((t) => t.profile_key === p?.key)
+  const recs = recQ.data ?? []
+  const secKeys = p ? PROFILE_SECTIONS[p.key] ?? [] : []
+
+  const inPack = (key: string) => pack.find((i) => i.key === key)
+  const toggle = (it: PackItem) => setPack(inPack(it.key) ? pack.filter((x) => x.key !== it.key) : [...pack, it])
+  /** 같은 키의 항목을 새 내용으로 바꾸거나(자리 유지) 없으면 끝에 추가 */
+  const upsert = (it: PackItem) => setPack(inPack(it.key) ? pack.map((x) => (x.key === it.key ? it : x)) : [...pack, it])
+
+  const match = (r: PromoRecord) => !q || [r.title, r.org, r.place, r.detail, r.year].some((v) => (v ?? '').includes(q))
+
+  function toggleRow(section: string, rows: PromoRecord[], r: PromoRecord) {
+    const key = `sec:${p!.key}:${section}`
+    const ex = inPack(key)
+    const ids = new Set(ex && ex.kind === 'sec' ? ex.rowIds : [])
+    if (ids.has(r.id)) ids.delete(r.id); else ids.add(r.id)
+    if (ids.size === 0) { setPack(pack.filter((x) => x.key !== key)); return }
+    upsert(secItem(p, section, rows.filter((x) => ids.has(x.id))))
+  }
+  function toggleAll(section: string, rows: PromoRecord[]) {
+    const key = `sec:${p!.key}:${section}`
+    const ex = inPack(key)
+    if (ex && ex.kind === 'sec' && ex.rowIds.length === rows.length) setPack(pack.filter((x) => x.key !== key))
+    else upsert(secItem(p, section, rows))
+  }
+
+  async function delRec(r: PromoRecord) {
+    if (!window.confirm(`'${r.title}' 항목을 삭제하시겠습니까?`)) return
+    const { error } = await supabase.from('promo_records').delete().eq('id', r.id)
+    if (error) { alert(error.message); return }
+    setPack(pack.filter((x) => !(x.kind === 'sec' && x.rowIds.includes(r.id))))
+    recQ.reload()
+  }
+  async function delText(t: PromoText) {
+    if (!window.confirm(`'${t.title}' 홍보글을 삭제하시겠습니까?`)) return
+    const { error } = await supabase.from('promo_texts').delete().eq('id', t.id)
+    if (error) { alert(error.message); return }
+    setPack(pack.filter((x) => x.key !== `text:${t.id}`))
+    txtQ.reload()
+  }
+  async function copy(s: string) {
+    try { await navigator.clipboard.writeText(s); alert('복사되었습니다.') } catch { alert('복사하지 못했습니다.') }
+  }
+
+  const introSel = p ? inPack(`intro:${p.key}`) : undefined
+  const withContact = !!(introSel && introSel.kind === 'intro' && introSel.withContact)
+
+  return (
+    <div className="pk-wrap">
+      <ErrorBanner error={profQ.error ?? recQ.error} table="promo_profiles / promo_records (SQL 50번 실행 필요)" />
+      <div className="pk-tabs" role="tablist">
+        {profiles.map((x) => (
+          <button key={x.key} role="tab" aria-selected={x.key === p?.key} className={x.key === p?.key ? 'on' : ''} onClick={() => setCur(x.key)}>{x.name}</button>
+        ))}
+        <label className="search r" style={{ marginLeft: 'auto' }}>
+          <svg className="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+          <input placeholder="이력 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </div>
+
+      {p && (
+        <>
+          <div className="pk-hero">
+            <div className="pk-av">{p.name.slice(0, 1)}</div>
+            <div className="pk-hero-t">
+              <h2>{p.name}</h2>
+              {p.role && <div className="pk-role">{p.role}</div>}
+              {p.genre && <span className="pk-tg">세부장르 {p.genre}</span>}
+              {p.kind === 'person' && isAdmin && priv && (
+                <div className="pk-priv">
+                  {[priv.phone, priv.email, priv.birth && `생년월일 ${priv.birth}`].filter(Boolean).join(' · ')}
+                  <span> · 관리자에게만 보입니다</span>
+                </div>
+              )}
+            </div>
+            {p.kind === 'person' && (
+              <div className="pk-hero-a">
+                <label className={`pk-pick${introSel ? ' on' : ''}`}>
+                  <input type="checkbox" checked={!!introSel} onChange={() => toggle(introItem(p, priv, false))} />
+                  <span>소개 담기</span>
+                </label>
+                {isAdmin && introSel && (
+                  <label className="pk-pick sub">
+                    <input type="checkbox" checked={withContact} onChange={() => upsert(introItem(p, priv, !withContact))} />
+                    <span>연락처 포함</span>
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
+
+          {(texts.length > 0 || canManage) && p.kind === 'person' && (
+            <section className="pk-card">
+              <div className="pk-ch">
+                <h3>홍보글 <small>문장만 골라 쓰기</small></h3>
+                {canManage && <button className="btn txt" onClick={() => setEditText('new')}>＋ 홍보글</button>}
+              </div>
+              {texts.map((t) => {
+                const sel = !!inPack(`text:${t.id}`)
+                return (
+                  <div key={t.id} className={`pk-txt${sel ? ' sel' : ''}`}>
+                    <label className="pk-cb"><input type="checkbox" checked={sel} onChange={() => toggle(textItem(p, t))} /></label>
+                    <div className="pk-txt-b">
+                      <div className="pk-txt-h"><b>{t.title}</b>{t.starred && <span className="pk-star">★ 대표</span>}</div>
+                      <p>{t.body}</p>
+                    </div>
+                    <div className="pk-txt-a">
+                      <button onClick={() => copy(t.body)} title="복사">복사</button>
+                      {canManage && <button onClick={() => setEditText(t)}>수정</button>}
+                      {canManage && <button onClick={() => delText(t)}>삭제</button>}
+                    </div>
+                  </div>
+                )
+              })}
+            </section>
+          )}
+
+          {secKeys.length === 0 && (
+            <div className="pk-card pk-note">{p.name}의 사진·파일은 위 <b>파일</b> 탭에서 올리고 확인합니다.</div>
+          )}
+
+          {secKeys.map((sk) => {
+            const def = secDef(sk)
+            const all = recs.filter((r) => r.profile_key === p.key && r.section === sk)
+            const shown = all.filter(match)
+            if (!all.length && !canManage) return null
+            const sel = inPack(`sec:${p.key}:${sk}`)
+            const selIds = new Set(sel && sel.kind === 'sec' ? sel.rowIds : [])
+            const allOn = all.length > 0 && selIds.size === all.length
+            const open = openSec[sk] ?? (!!q || all.length <= 12)
+            return (
+              <section className="pk-card" key={sk}>
+                <div className="pk-ch">
+                  <label className="pk-cb"><input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = !allOn && selIds.size > 0 }} onChange={() => toggleAll(sk, all)} disabled={!all.length} /></label>
+                  <button className="pk-sh" onClick={() => setOpenSec({ ...openSec, [sk]: !open })} aria-expanded={open}>
+                    <h3>{def.t} <small>{q && shown.length !== all.length ? `${shown.length} / ${all.length}` : all.length}건{selIds.size ? ` · ${selIds.size} 담김` : ''}</small></h3>
+                    <span>{open ? '접기 ▾' : '펼치기 ▸'}</span>
+                  </button>
+                  {canManage && <button className="btn txt" onClick={() => setEditRec({ rec: null, section: sk })}>＋ 추가</button>}
+                </div>
+                {open && (
+                  <div className="pk-rows">
+                    {shown.map((r) => {
+                      const on = selIds.has(r.id)
+                      const meta = [def.k === 'work' ? (r.place ? `${r.place}${/^[\d.*\s]+$/.test(r.place) ? 'cm' : ''}` : null) : null,
+                        def.k === 'work' ? r.org : def.k === 'cert' || def.k === 'edu' || def.k === 'award' ? [r.org, r.detail].filter(Boolean).join(' · ') : null,
+                        def.k === 'exhibit' ? [r.org, r.place].filter(Boolean).join(' · ') : null,
+                        def.k === 'lecture' ? [r.detail, r.org, r.place].filter(Boolean).join(' · ') : null,
+                        def.k.startsWith('lab_') ? r.place : null].filter(Boolean).join(' · ')
+                      return (
+                        <div key={r.id} className={`pk-rec${on ? ' sel' : ''}`}>
+                          <label className="pk-cb"><input type="checkbox" checked={on} onChange={() => toggleRow(sk, all, r)} /></label>
+                          <span className="pk-yr">{r.year ?? ''}</span>
+                          <div className="pk-rt">
+                            <div>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}</div>
+                            {meta && <div className="pk-meta">{meta}</div>}
+                            {def.k === 'work' && r.detail && <div className="pk-det">{r.detail}</div>}
+                          </div>
+                          {canManage && (
+                            <span className="pk-ra">
+                              <button title="수정" onClick={() => setEditRec({ rec: r, section: sk })}>✎</button>
+                              <button title="삭제" onClick={() => delRec(r)}>✕</button>
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })}
+                    {shown.length === 0 && <div className="pk-empty">{all.length ? '검색 결과가 없습니다.' : '아직 없습니다.'}</div>}
+                  </div>
+                )}
+              </section>
+            )
+          })}
+        </>
+      )}
+
+      {editRec && p && (
+        <RecordModal
+          profileKey={p.key} section={editRec.section} rec={editRec.rec}
+          nextSort={Math.max(-1, ...recs.filter((r) => r.profile_key === p.key && r.section === editRec.section).map((r) => r.sort)) + 1}
+          onClose={() => setEditRec(null)}
+          onSaved={() => { setEditRec(null); recQ.reload() }}
+        />
+      )}
+      {editText && p && (
+        <TextModal
+          profileKey={p.key} item={editText === 'new' ? null : editText} nextSort={texts.length}
+          onClose={() => setEditText(null)}
+          onSaved={() => { setEditText(null); txtQ.reload() }}
+        />
+      )}
+    </div>
+  )
+}
+
+function RecordModal({ profileKey, section, rec, nextSort, onClose, onSaved }: {
+  profileKey: string; section: string; rec: PromoRecord | null; nextSort: number; onClose: () => void; onSaved: () => void
+}) {
+  const def = secDef(section)
+  const [f, setF] = useState({ year: rec?.year ?? '', title: rec?.title ?? '', org: rec?.org ?? '', place: rec?.place ?? '', detail: rec?.detail ?? '', link: rec?.link ?? '' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
+  async function save() {
+    if (!f.title.trim()) { setErr('이름(제목)을 입력하세요.'); return }
+    setBusy(true); setErr(null)
+    const row = { year: f.year.trim() || null, title: f.title.trim(), org: f.org.trim() || null, place: f.place.trim() || null, detail: f.detail.trim() || null, link: f.link.trim() || null }
+    const { error } = rec
+      ? await supabase.from('promo_records').update(row).eq('id', rec.id)
+      : await supabase.from('promo_records').insert({ ...row, profile_key: profileKey, section, sort: nextSort, seeded: false })
+    setBusy(false)
+    if (error) { setErr(error.message); return }
+    onSaved()
+  }
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+        <div className="mh"><div><div className="eyebrow">{def.t}</div><h3>{rec ? '항목 수정' : '항목 추가'}</h3></div><button className="x" onClick={onClose}>✕</button></div>
+        <div className="mb">
+          <div style={{ display: 'flex', gap: 10 }}>
+            {def.yearL && <div className="mfield" style={{ width: 130 }}><label>{def.yearL}</label><input className="ctl" value={f.year} onChange={(e) => set('year', e.target.value)} placeholder="2024 또는 2024.05" /></div>}
+            <div className="mfield" style={{ flex: 1 }}><label>이름(제목)</label><input className="ctl" value={f.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {def.orgL && <div className="mfield" style={{ flex: 1 }}><label>{def.orgL}</label><input className="ctl" value={f.org} onChange={(e) => set('org', e.target.value)} /></div>}
+            {def.placeL && <div className="mfield" style={{ flex: 1 }}><label>{def.placeL}</label><input className="ctl" value={f.place} onChange={(e) => set('place', e.target.value)} /></div>}
+          </div>
+          {def.detailL && <div className="mfield"><label>{def.detailL}</label>
+            {section === 'work'
+              ? <textarea className="ctl" rows={5} value={f.detail} onChange={(e) => set('detail', e.target.value)} style={{ resize: 'vertical' }} />
+              : <input className="ctl" value={f.detail} onChange={(e) => set('detail', e.target.value)} />}
+          </div>}
+          {(section === 'paper' || section === 'book') && <div className="mfield"><label>링크</label><input className="ctl" value={f.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" /></div>}
+          {err && <div className="login-alert err" style={{ margin: '8px 0 0' }}>{err}</div>}
+        </div>
+        <div className="mf">
+          <button className="btn sec" onClick={onClose} disabled={busy}>취소</button>
+          <button className="btn pri" onClick={save} disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function TextModal({ profileKey, item, nextSort, onClose, onSaved }: {
+  profileKey: string; item: PromoText | null; nextSort: number; onClose: () => void; onSaved: () => void
+}) {
+  const [title, setTitle] = useState(item?.title ?? '')
+  const [body, setBody] = useState(item?.body ?? '')
+  const [star, setStar] = useState(item?.starred ?? false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const len = useMemo(() => body.length, [body])
+  async function save() {
+    if (!title.trim() || !body.trim()) { setErr('제목과 내용을 입력하세요.'); return }
+    setBusy(true); setErr(null)
+    const row = { title: title.trim(), body: body.trim(), starred: star }
+    const { error } = item
+      ? await supabase.from('promo_texts').update(row).eq('id', item.id)
+      : await supabase.from('promo_texts').insert({ ...row, profile_key: profileKey, sort: nextSort, seeded: false })
+    setBusy(false)
+    if (error) { setErr(error.message); return }
+    onSaved()
+  }
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
+        <div className="mh"><div><div className="eyebrow">홍보글</div><h3>{item ? '홍보글 수정' : '새 홍보글'}</h3></div><button className="x" onClick={onClose}>✕</button></div>
+        <div className="mb">
+          <div className="mfield"><label>제목 (예: 보존 / 계승 / 교육)</label><input className="ctl" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></div>
+          <div className="mfield"><label>내용 <small style={{ color: 'var(--muted)' }}>{len}자</small></label><textarea className="ctl" rows={9} value={body} onChange={(e) => setBody(e.target.value)} style={{ resize: 'vertical' }} /></div>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={star} onChange={(e) => setStar(e.target.checked)} /> 대표 홍보글(★)</label>
+          {err && <div className="login-alert err" style={{ margin: '8px 0 0' }}>{err}</div>}
+        </div>
+        <div className="mf">
+          <button className="btn sec" onClick={onClose} disabled={busy}>취소</button>
+          <button className="btn pri" onClick={save} disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}

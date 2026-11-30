@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
@@ -18,6 +18,46 @@ async function openFile(path: string | null) {
   const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
   if (error || !data) { w?.close(); alert(error?.message ?? '파일을 열지 못했습니다.'); return }
   if (w) w.location.href = data.signedUrl
+}
+
+const isImage = (name: string | null) => /\.(jpe?g|png|gif|webp|bmp)$/i.test(name ?? '')
+
+/** 사진 미리보기용 서명 URL 캐시 (경로별 1시간) */
+const thumbUrls = new Map<string, Promise<string | null>>()
+function signedThumbUrl(path: string) {
+  let p = thumbUrls.get(path)
+  if (!p) {
+    p = supabase.storage.from('documents').createSignedUrl(path, 3600).then(({ data }) => data?.signedUrl ?? null)
+    thumbUrls.set(path, p)
+    setTimeout(() => thumbUrls.delete(path), 55 * 60 * 1000)
+  }
+  return p
+}
+
+/** 화면에 보일 때만 불러오는 작은 사진 미리보기 */
+function Thumb({ path, alt }: { path: string | null; alt: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !path) return
+    let alive = true
+    const io = new IntersectionObserver((ents) => {
+      if (!ents.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      signedThumbUrl(path).then((u) => { if (!alive) return; if (u) setUrl(u); else setFailed(true) })
+    }, { rootMargin: '200px' })
+    io.observe(el)
+    return () => { alive = false; io.disconnect() }
+  }, [path])
+  return (
+    <div ref={ref} className="pk-thumb-box">
+      {url && !failed
+        ? <img src={url} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        : <span className={`pk-thumb-ph${failed ? ' err' : ''}`}>{failed ? '미리보기 없음' : '🖼️'}</span>}
+    </div>
+  )
 }
 
 /** 홍보 부서자료 — 프로필·홍보글·이력. 체크하면 꾸러미에 담김 */
@@ -68,22 +108,64 @@ export function PromoKit({ canManage, pack, setPack }: {
   }, [recs, p])
   const looseFiles = filesBy.mine.filter((d) => { const own = folders.find((f) => f.id === d.folder_id)?.name; return !(own && claimed.has(normName(own))) })
   const toggleFile = (d: FileRow) => toggle(docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))
-  const addAllFiles = (list: FileRow[]) => {
+  /** 목록 전체 선택 ↔ 전체 해제 (이미 모두 담겨 있으면 해제) */
+  const toggleAllFiles = (list: FileRow[]) => {
+    const ids = new Set(list.map((d) => `doc:${d.id}`))
     const keys = new Set(pack.map((x) => x.key))
+    if (list.every((d) => keys.has(`doc:${d.id}`))) { setPack(pack.filter((x) => !ids.has(x.key))); return }
     setPack([...pack, ...list.filter((d) => !keys.has(`doc:${d.id}`)).map((d) => docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))])
   }
-  const fileList = (list: FileRow[]) => (
-    <div className="pk-files">
-      {list.map((d) => (
-        <div key={d.id} className="pk-file">
-          <label className="pk-cb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
-          <button className="pk-fn" onClick={() => openFile(d.file_path)} title="열기">{d.file_name ?? d.title}</button>
-          <span className="pk-fs">{fmtSize(d.file_size)}</span>
-        </div>
-      ))}
-      {list.length > 1 && <button className="btn txt" onClick={() => addAllFiles(list)}>모두 꾸러미에 담기</button>}
-    </div>
-  )
+  const fileList = (list: FileRow[]) => {
+    const imgs = list.filter((d) => isImage(d.file_name)).sort((a, b) => (a.file_name ?? a.title).localeCompare(b.file_name ?? b.title, 'ko', { numeric: true }))
+    // 사진 아래 이름: 들어 있는 폴더 이름으로 통일 (같은 폴더에 여러 장이면 번호)
+    const byFolder = new Map<string, FileRow[]>()
+    for (const d of imgs) { const k = d.folder_id ?? ''; byFolder.set(k, [...(byFolder.get(k) ?? []), d]) }
+    const photoName = (d: FileRow) => {
+      const base = folders.find((f) => f.id === d.folder_id)?.name ?? d.title
+      const g = byFolder.get(d.folder_id ?? '') ?? []
+      if (g.length < 2) return base
+      const w = String(g.length).length < 2 ? 2 : String(g.length).length
+      return `${base} ${String(g.indexOf(d) + 1).padStart(w, '0')}`
+    }
+    const others = list.filter((d) => !isImage(d.file_name))
+    const onCount = list.filter((d) => inPack(`doc:${d.id}`)).length
+    const allOn = list.length > 0 && onCount === list.length
+    return (
+      <div className="pk-files">
+        {list.length > 1 && (
+          <label className="pk-selall">
+            <input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = !allOn && onCount > 0 }} onChange={() => toggleAllFiles(list)} />
+            <span>{allOn ? '전체 해제' : '전체 선택'}</span>
+            <small>{onCount ? `${onCount} / ${list.length}개 담김` : `${list.length}개`}</small>
+          </label>
+        )}
+        {imgs.length > 0 && (
+          <div className="pk-thumbs">
+            {imgs.map((d) => {
+              const on = !!inPack(`doc:${d.id}`)
+              return (
+                <div key={d.id} className={`pk-thumb${on ? ' sel' : ''}`}>
+                  <button className="pk-thumb-img" onClick={() => openFile(d.file_path)} title={`${d.file_name ?? d.title} 열기`}>
+                    <Thumb path={d.file_path} alt={d.file_name ?? d.title} />
+                  </button>
+                  <label className="pk-thumb-cb" title="꾸러미에 담기"><input type="checkbox" checked={on} onChange={() => toggleFile(d)} /></label>
+                  <div className="pk-thumb-n" title={`${photoName(d)}\n원본 파일: ${d.file_name ?? d.title}`}>{photoName(d)}</div>
+                  <div className="pk-thumb-s">{fmtSize(d.file_size)}</div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {others.map((d) => (
+          <div key={d.id} className="pk-file">
+            <label className="pk-cb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
+            <button className="pk-fn" onClick={() => openFile(d.file_path)} title="열기">{d.file_name ?? d.title}</button>
+            <span className="pk-fs">{fmtSize(d.file_size)}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   const inPack = (key: string) => pack.find((i) => i.key === key)
   const toggle = (it: PackItem) => setPack(inPack(it.key) ? pack.filter((x) => x.key !== it.key) : [...pack, it])

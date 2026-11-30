@@ -1541,6 +1541,7 @@ button.dx-node{gap:0;padding-left:12px}
 /* 꾸러미 미리보기·인쇄 */
 .pv{background:var(--surface);border-radius:14px;width:min(1180px,96vw);height:92vh;display:flex;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
 .pv-side{width:290px;flex:none;border-right:1px solid var(--line);padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.pv-side>*{flex-shrink:0}
 .pv-hd{display:flex;align-items:center;font-size:15px}
 .pv-x{margin-left:auto;border:1px solid var(--line);background:none;border-radius:8px;width:28px;height:28px;color:var(--muted)}
 .pv-l{font-size:11px;font-weight:700;color:var(--muted);margin-top:8px}

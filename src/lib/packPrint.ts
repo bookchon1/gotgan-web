@@ -59,7 +59,7 @@ function css(o: PrintOpts): string {
   /* 공통 이미지 */
   .gal{display:grid;grid-template-columns:repeat(${o.cols},1fr);gap:10px;margin:10px 0}
   .gal figure{margin:0;break-inside:avoid;page-break-inside:avoid}
-  .gal img{width:100%;height:${o.cols === 1 ? 'auto' : o.cols === 2 ? '62mm' : '44mm'};${o.cols === 1 ? 'max-height:215mm;' : ''}object-fit:${o.cols === 1 ? 'contain' : 'cover'};display:block;border-radius:2px;background:${soft}}
+  .gal img{width:100%;height:${o.cols === 1 ? 'auto' : o.cols === 2 ? '62mm' : '44mm'};${o.cols === 1 ? 'max-height:215mm;' : ''}object-fit:${o.cols === 1 ? 'contain' : 'cover'};display:block;border-radius:2px;background:${soft}}${o.color ? '' : '\n  img{filter:grayscale(1)}'}
   .gal figcaption{font-size:${base - 2}px;color:#444;margin-top:3px}
   .sec{margin-top:16px;break-inside:avoid-page}
   .stack{display:flex;flex-direction:column;gap:6px}

@@ -69,6 +69,13 @@ function FullScreen({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** /documents → 내 부서의 부서자료로 이동 (관리자·부서 없음은 미술) */
+function DocsHome() {
+  const { me } = useAuth()
+  const k = me?.dept_key && me.dept_key !== 'management' ? me.dept_key : me?.role === 'admin' ? 'management' : 'art'
+  return <Navigate to={`/docs/${k}`} replace />
+}
+
 export default function App() {
   return (
     <Routes>
@@ -127,7 +134,8 @@ export default function App() {
 
         {/* 공통 */}
         <Route path="/approvals" element={<Approvals />} />
-        <Route path="/documents" element={<Documents />} />
+        <Route path="/docs/:area" element={<Documents />} />
+        <Route path="/documents" element={<DocsHome />} />
         <Route path="/me" element={<MyPage />} />
         <Route
           path="/partners"

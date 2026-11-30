@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { Navigate, useParams } from 'react-router-dom'
+import { AREAS } from '../data/areas'
 import { PageHead } from '../components/PageHead'
 import { ErrorBanner, LoadingRow, EmptyRow } from '../components/States'
 import { supabase } from '../lib/supabase'
@@ -70,20 +72,33 @@ function fmtSize(n: number | null): string {
 }
 
 export default function Documents() {
+  const { area = '' } = useParams()
+  const { me } = useAuth()
+  const areaInfo = AREAS.find((a) => a.id === area)
+  if (!areaInfo) return <Navigate to="/documents" replace />
+  if (areaInfo.adminOnly && me && me.role !== 'admin') return <Navigate to="/" replace />
+  return <DeptDocs key={area} area={area} label={areaInfo.label} />
+}
+
+function DeptDocs({ area, label }: { area: string; label: string }) {
   const { me } = useAuth()
   const [q, setQ] = useState('')
   const [editDoc, setEditDoc] = useState<GotganDocument | 'new' | null>(null)
   const [detail, setDetail] = useState<GotganDocument | null>(null)
   const [folderId, setFolderId] = useState<string | 'all' | 'none'>('all') // 사용자 폴더 필터
   const isAdmin = me?.role === 'admin'
+  // 관리자 또는 이 부서 소속 직원: 폴더 만들기·옮기기·올리기 가능 (열람은 전 직원)
+  const canManage = isAdmin || (!!me?.dept_key && me.dept_key === area)
+  const rootLabel = `${label} 자료`
+  const scopeDefault: '개인' | '전사' = area === 'management' ? '개인' : '전사'
 
   const docQ = useQuery<GotganDocument[]>(
-    async () => await supabase.from('documents').select('*').order('created_at', { ascending: false }),
-    [],
+    async () => await supabase.from('documents').select('*').eq('dept_key', area).order('created_at', { ascending: false }),
+    [area],
   )
   const folderQ = useQuery<DocumentFolder[]>(
-    async () => await supabase.from('document_folders').select('*').order('sort').order('name'),
-    [],
+    async () => await supabase.from('document_folders').select('*').eq('dept_key', area).order('sort').order('name'),
+    [area],
   )
   const folders = folderQ.data ?? []
   const curFolder = folderId !== 'all' && folderId !== 'none' ? folders.find((x) => x.id === folderId) ?? null : null
@@ -107,7 +122,7 @@ export default function Documents() {
     if (!name) return
     const sort = folders.length ? Math.max(...folders.map((f) => f.sort)) + 1 : 0
     const parent = folderId !== 'all' && folderId !== 'none' ? folderId : null
-    const { error } = await supabase.from('document_folders').insert({ name, sort, created_by: me?.id ?? null, ...(parent ? { parent_id: parent } : {}) })
+    const { error } = await supabase.from('document_folders').insert({ name, sort, dept_key: area, created_by: me?.id ?? null, ...(parent ? { parent_id: parent } : {}) })
     if (error) { alert(error.message); return }
     folderQ.reload()
   }
@@ -145,7 +160,7 @@ export default function Documents() {
       return d.title.includes(q) || owner.includes(q) || (d.category ?? '').includes(q)
     })
 
-  const canEdit = (d: GotganDocument) => d.owner_id === me?.id || me?.role === 'admin'
+  const canEdit = (d: GotganDocument) => d.owner_id === me?.id || canManage
 
   // ── 파일·폴더·압축 올리기 ──
   const fileIn = useRef<HTMLInputElement>(null)
@@ -158,9 +173,9 @@ export default function Documents() {
       const items = await collectItems(picked)
       if (!items.length) { setUpMsg(null); alert('올릴 파일이 없습니다.'); return }
       const needDirs = items.some((i) => i.dirs.length > 0)
-      if (needDirs && !isAdmin) { setUpMsg(null); alert('폴더가 들어 있는 압축·폴더 올리기는 관리자만 할 수 있습니다.'); return }
-      const where = curFolder ? pathOf(curFolder, folders) : '공유문서'
-      if (!window.confirm(`${items.length}개 파일을 '${where}'에 올립니다.${needDirs ? '\n(압축·폴더 안의 폴더 구조를 그대로 만듭니다)' : ''}\n공유 범위는 전사 공유로 등록됩니다.`)) { setUpMsg(null); return }
+      if (needDirs && !canManage) { setUpMsg(null); alert('폴더가 들어 있는 압축·폴더 올리기는 이 부서 직원만 할 수 있습니다.'); return }
+      const where = curFolder ? pathOf(curFolder, folders) : rootLabel
+      if (!window.confirm(`${items.length}개 파일을 '${where}'에 올립니다.${needDirs ? '\n(압축·폴더 안의 폴더 구조를 그대로 만듭니다)' : ''}\n공유 범위는 ${scopeDefault === '전사' ? '전사 공유' : '개인 보관(관리자만 열람)'}로 등록됩니다.`)) { setUpMsg(null); return }
       // 폴더 캐시: "부모id|이름" → id
       const known = new Map<string, string>()
       for (const f of folders) known.set(`${f.parent_id ?? ''}|${f.name}`, f.id)
@@ -173,7 +188,7 @@ export default function Documents() {
           let id = known.get(key)
           if (!id) {
             const { data, error } = await supabase.from('document_folders')
-              .insert({ name: d, sort: nextSort++, created_by: me.id, ...(parent ? { parent_id: parent } : {}) }).select('id').single()
+              .insert({ name: d, sort: nextSort++, dept_key: area, created_by: me.id, ...(parent ? { parent_id: parent } : {}) }).select('id').single()
             if (error || !data) throw error ?? new Error('폴더 생성 실패')
             id = data.id as string
             known.set(key, id)
@@ -192,7 +207,7 @@ export default function Documents() {
           if (exist.has(`${fid ?? ''}|${it.name}`)) { skipped++; continue }
           const title = it.name.replace(/\.[^./]+$/, '') || it.name
           const { data, error } = await supabase.from('documents')
-            .insert({ title, share_scope: '전사', folder_id: fid, owner_id: me.id, updated_at: new Date().toISOString() }).select('id').single()
+            .insert({ title, share_scope: scopeDefault, dept_key: area, folder_id: fid, owner_id: me.id, updated_at: new Date().toISOString() }).select('id').single()
           if (error || !data) throw error ?? new Error('등록 실패')
           // 저장소 경로는 영문·숫자만(한글·특수문자 키 거부 방지). 원본 이름은 file_name 에 보관
           const ext = (it.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] ?? 'bin').toLowerCase()
@@ -225,7 +240,7 @@ export default function Documents() {
     setOverId(null)
     if (!d) return
     if (d.kind === 'folder') {
-      if (!isAdmin || target === 'none') return
+      if (!canManage || target === 'none') return
       const f = folders.find((x) => x.id === d.id)
       if (!f) return
       const np = target === 'root' ? null : target
@@ -266,12 +281,11 @@ export default function Documents() {
   return (
     <div className="page on">
       <PageHead
-        eyebrow="A PLACE FOR EVERY RECORD"
-        title="문서보관"
-        desc="내용을 적고 파일을 올려 보관하고, 정해진 범위 안에서 공유하세요."
+        eyebrow="DEPARTMENT FILES"
+        title={`${label} 부서자료`}
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {isAdmin && (
+            {canManage && (
               <>
                 <button className="btn txt" onClick={addFolder} title="새 폴더 만들기">＋ 폴더</button>
                 {folderId !== 'all' && folderId !== 'none' && (
@@ -282,7 +296,7 @@ export default function Documents() {
               </>
             )}
             <button className="btn txt" onClick={() => fileIn.current?.click()} disabled={!!upMsg} title="파일 또는 압축(zip)을 풀어서 올립니다">파일 올리기</button>
-            {isAdmin && <button className="btn txt" onClick={() => dirIn.current?.click()} disabled={!!upMsg}>폴더 올리기</button>}
+            {canManage && <button className="btn txt" onClick={() => dirIn.current?.click()} disabled={!!upMsg}>폴더 올리기</button>}
             <button className="btn txt add-txt" onClick={() => setEditDoc('new')}>문서 등록</button>
             <input ref={fileIn} type="file" multiple hidden onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void uploadMany(f) }} />
             <input ref={dirIn} type="file" hidden {...({ webkitdirectory: '', directory: '' } as Record<string, string>)} onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void uploadMany(f) }} />
@@ -294,9 +308,9 @@ export default function Documents() {
         <aside className="dx-tree" aria-label="폴더">
           <button className={`dx-node${folderId === 'all' ? ' on' : ''}${overId === 'root' ? ' drop' : ''}`} onClick={() => setFolderId('all')} {...dnd.drop('root')}>
             <i>📁</i>
-            <span>공유문서</span>
+            <span>{rootLabel}</span>
           </button>
-          <TreeLevel parent={null} depth={1} folders={folders} cur={folderId} openSet={openSet} setOpen={setOpenSet} go={setFolderId} dnd={dnd} canDragFolder={isAdmin} />
+          <TreeLevel parent={null} depth={1} folders={folders} cur={folderId} openSet={openSet} setOpen={setOpenSet} go={setFolderId} dnd={dnd} canDragFolder={canManage} />
           <button className={`dx-node${folderId === 'none' ? ' on' : ''}${overId === 'none' ? ' drop' : ''}`} style={{ paddingLeft: 12 }} onClick={() => setFolderId('none')} {...dnd.drop('none')}>
             <i>🗂️</i>
             <span>미분류</span>
@@ -308,7 +322,7 @@ export default function Documents() {
           {upMsg && <div className="dx-up">{upMsg}</div>}
           <div className="toolbar" style={{ marginBottom: 10 }}>
             <div className="dx-crumb" role="navigation" aria-label="경로">
-              <button onClick={() => setFolderId('all')} className={`${folderId === 'all' ? 'cur' : ''}${overId === 'root' ? ' drop' : ''}`} {...dnd.drop('root')}>공유문서</button>
+              <button onClick={() => setFolderId('all')} className={`${folderId === 'all' ? 'cur' : ''}${overId === 'root' ? ' drop' : ''}`} {...dnd.drop('root')}>{rootLabel}</button>
               {folderId === 'none' ? (
                 <>
                   <span>›</span>
@@ -351,7 +365,7 @@ export default function Documents() {
                     const ids = descIds(f.id)
                     const n = all.filter((d) => d.folder_id && ids.includes(d.folder_id)).length
                     return (
-                      <tr key={f.id} className={`dx-dir${overId === f.id ? ' drop' : ''}`} onClick={() => setFolderId(f.id)} style={{ cursor: 'pointer' }} {...dnd.drag('folder', f.id, isAdmin)} {...dnd.drop(f.id)}>
+                      <tr key={f.id} className={`dx-dir${overId === f.id ? ' drop' : ''}`} onClick={() => setFolderId(f.id)} style={{ cursor: 'pointer' }} {...dnd.drag('folder', f.id, canManage)} {...dnd.drop(f.id)}>
                         <td>
                           <span className="owner">
                             <span className="av-s" style={{ borderRadius: 7, background: 'transparent', fontSize: 16 }}>📁</span>
@@ -364,7 +378,7 @@ export default function Documents() {
                         <td></td>
                         <td className="tnum" style={{ color: 'var(--muted)' }}>
                           <span className="dx-when">{mmdd(f.created_at)}</span>
-                          {isAdmin && (
+                          {canManage && (
                             <span className="dx-acts" onClick={(e) => e.stopPropagation()}>
                               <button title="이름 변경" onClick={() => renameFolder(f)}>✎</button>
                               <button title="삭제" onClick={() => removeFolder(f)}>✕</button>
@@ -411,6 +425,8 @@ export default function Documents() {
           doc={editDoc === 'new' ? null : editDoc}
           meId={me?.id ?? null}
           folders={folders}
+          deptKey={area}
+          defaultScope={scopeDefault}
           defaultFolderId={folderId !== 'all' && folderId !== 'none' ? folderId : null}
           onClose={() => setEditDoc(null)}
           onSaved={() => { docQ.reload(); setEditDoc(null); setDetail(null) }}
@@ -431,14 +447,15 @@ export default function Documents() {
 }
 
 // ===== 등록/수정 모달 =====
-function DocEditModal({ doc, meId, folders, defaultFolderId, onClose, onSaved }: {
+function DocEditModal({ doc, meId, folders, deptKey, defaultScope, defaultFolderId, onClose, onSaved }: {
   doc: GotganDocument | null; meId: string | null; folders: DocumentFolder[]
+  deptKey: string; defaultScope: '개인' | '전사'
   defaultFolderId: string | null; onClose: () => void; onSaved: () => void
 }) {
   const isEdit = !!doc
   const [title, setTitle] = useState(doc?.title ?? '')
   const [category, setCategory] = useState(doc?.category ?? '')
-  const [scope, setScope] = useState<'개인' | '선택' | '전사'>(doc?.share_scope ?? '개인')
+  const [scope, setScope] = useState<'개인' | '선택' | '전사'>(doc?.share_scope ?? defaultScope)
   const [folderId, setFolderId] = useState<string>(doc?.folder_id ?? defaultFolderId ?? '')
   const [body, setBody] = useState(doc?.body ?? '')
   const [file, setFile] = useState<File | null>(null)
@@ -458,7 +475,7 @@ function DocEditModal({ doc, meId, folders, defaultFolderId, onClose, onSaved }:
       }
       if (!isEdit) {
         const { data, error } = await supabase.from('documents')
-          .insert({ ...base, owner_id: meId }).select('id').single()
+          .insert({ ...base, dept_key: deptKey, owner_id: meId }).select('id').single()
         if (error || !data) throw error ?? new Error('생성 실패')
         docId = data.id
       }

@@ -8,13 +8,13 @@ import { usePendingApprovals } from '../lib/pendingApprovals'
 /** 현재 경로(pathname)가 어느 부서(area)에 속하는지 역으로 찾는다.
  *  예) /tasks/art → art, /hr → management, /ops/art → art */
 function areaOfPath(pathname: string): string | null {
-  // 개인 업무현황: /tasks/:area
-  const m = pathname.match(/^\/tasks\/([^/]+)/)
+  // 개인 업무현황 /tasks/:area, 부서자료 /docs/:area
+  const m = pathname.match(/^\/(?:tasks|docs)\/([^/]+)/)
   if (m) return m[1]
   // 부서별 기능 화면: /hr, /ops/art 등 → views 의 라우트 키로 매칭
   for (const a of AREAS) {
     for (const v of a.views) {
-      if (v.k === 'tasks') continue
+      if (v.k === 'tasks' || v.k === 'docs') continue
       const to = v.k.startsWith('ops-') ? `/${v.k.replace('ops-', 'ops/')}` : `/${v.k}`
       if (pathname === to || pathname.startsWith(to + '/')) return a.id
     }
@@ -59,11 +59,12 @@ function TaskSubnav({
           <div className="dept-views" id={`dv-${a.id}`} hidden={!isOpen}>
             {a.views.map((v) => {
               const isPersonal = v.k === 'tasks'
-              const showLock = !isPersonal && (a.locked || a.adminOnly)
+              const isDocs = v.k === 'docs'
+              const showLock = !isPersonal && (isDocs ? !!a.adminOnly : (a.locked || a.adminOnly))
               // 관리자 전용(경영 hr/labor/accounting)은 일반 사용자에게 숨김
               if (a.adminOnly && !isPersonal && !isAdmin) return null
               const to =
-                v.k === 'tasks' ? `/tasks/${a.id}` : `/${stripOps(v.k)}`
+                v.k === 'tasks' ? `/tasks/${a.id}` : isDocs ? `/docs/${a.id}` : `/${stripOps(v.k)}`
               return (
                 <NavLink
                   key={v.k}
@@ -117,7 +118,7 @@ export default function Sidebar({
   useEffect(() => {
     const p = loc.pathname
     const inTasks =
-      p.startsWith('/tasks') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting'].includes(p)
+      p.startsWith('/tasks') || p.startsWith('/docs') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting'].includes(p)
     setTasksOpen(inTasks)
     setOpenArea(areaOfPath(p))
   }, [loc.pathname])
@@ -131,7 +132,7 @@ export default function Sidebar({
     })
   }
 
-  const tasksActive = loc.pathname.startsWith('/tasks') || loc.pathname.startsWith('/ops') ||
+  const tasksActive = loc.pathname.startsWith('/tasks') || loc.pathname.startsWith('/docs') || loc.pathname.startsWith('/ops') ||
     ['/hr', '/labor', '/accounting'].includes(loc.pathname)
 
   async function onLogout() {
@@ -189,14 +190,6 @@ export default function Sidebar({
           <Icon name="approval" className="icon ic" />
           <span>전자결재</span>
           {pendingN > 0 && <b className="cnt" title="내 결재대기">{pendingN}</b>}
-        </NavLink>
-
-        <NavLink
-          className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
-          to="/documents"
-        >
-          <Icon name="doc" className="icon ic" />
-          <span>문서보관</span>
         </NavLink>
 
         {isAdmin && (

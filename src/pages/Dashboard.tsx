@@ -344,14 +344,14 @@ export default function Dashboard() {
                 <p>필요한 기록을 빠르게 찾아보세요.</p>
               </div>
               <button className="btn txt r" onClick={() => nav('/documents')}>
-                보관함 열기 ›
+                부서자료 열기 ›
               </button>
             </div>
             <div className="tbl-wrap">
               <table>
                 <tbody>
                   {docs.map((d) => (
-                    <tr key={d.id} style={{ cursor: 'pointer' }} onClick={() => nav('/documents')}>
+                    <tr key={d.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/docs/${d.dept_key ?? 'art'}`)}>
                       <td>
                         <span className="owner">
                           <span className="av-s" style={{ borderRadius: 7 }}>

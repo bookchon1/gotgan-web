@@ -32,6 +32,7 @@ export const AREAS: Area[] = [
       { k: 'hr', t: '인사관리' },
       { k: 'labor', t: '노무관리' },
       { k: 'accounting', t: '회계관리' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },
@@ -44,6 +45,7 @@ export const AREAS: Area[] = [
       { k: 'ops-art', t: '사업관리' },
       { k: 'ops-art-field', t: '현장관리' },
       { k: 'ops-art-supplies', t: '재고관리' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },
@@ -55,6 +57,7 @@ export const AREAS: Area[] = [
     locked: true,
     views: [
       { k: 'ops-product', t: '재고현황' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },
@@ -66,6 +69,7 @@ export const AREAS: Area[] = [
     locked: true,
     views: [
       { k: 'ops-promotion', t: '홍보현황' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },
@@ -77,6 +81,7 @@ export const AREAS: Area[] = [
     locked: true,
     views: [
       { k: 'ops-experience', t: '체험현황' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },
@@ -90,6 +95,7 @@ export const AREAS: Area[] = [
       { k: 'ops-edu-progress', t: '수업진도' },
       { k: 'ops-edu-materials', t: '수업자료' },
       { k: 'ops-edu-payments', t: '납부현황' },
+      { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],
   },

@@ -30,6 +30,8 @@ const DEPT_SCREEN: Record<string, { dept: string; screen: string }> = (() => {
       // tasks(업무현황)는 /tasks/:area 로 공통. ops-* 는 /ops/* 로.
       if (v.k === 'tasks') {
         m[`tasks/${a.id}`] = { dept: a.label, screen: screenShort(v.t) }
+      } else if (v.k === 'docs') {
+        m[`docs/${a.id}`] = { dept: a.label, screen: v.t }
       } else {
         const path = v.k.startsWith('ops-') ? v.k.replace('ops-', 'ops/') : v.k
         m[path] = { dept: a.label, screen: screenShort(v.t) }

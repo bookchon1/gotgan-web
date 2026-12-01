@@ -205,7 +205,8 @@ function css(o: PrintOpts, today: string): string {
   .tl-y{flex:none;width:25mm;white-space:nowrap;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
   .tl-c{flex:1;border-left:1.2pt solid ${line};padding:0 0 2.8mm 5mm;position:relative}
   .tl-c::before{content:"";position:absolute;left:-3.6pt;top:.62em;width:6pt;height:6pt;border-radius:50%;background:${ac}}
-  .tl-c b{font-weight:600}` : ''}
+  .tl-c b{font-weight:600}
+  .tl-c .m{margin-left:2.4mm}` : ''}
   ${o.template === 'bio' ? `
   .bio-h{text-align:center;margin:2mm 0 9mm}
   .bio-h .nm{font-size:2em;font-weight:800;letter-spacing:.32em;color:${ac2}}

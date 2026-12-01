@@ -48,10 +48,18 @@ function css(o: PrintOpts): string {
   const ac = o.color ? '#2C6049' : '#222'
   const ac2 = o.color ? '#224B39' : '#111'
   const soft = o.color ? '#EEF4F0' : '#f1f1f1'
+  const mv = o.template === 'table' ? 16 : 14
+  const mh = o.template === 'table' ? 16 : 15
+  const ph = (o.landscape ? 210 : 297) - mv * 2
   return `
-  @page{size:A4 ${o.landscape ? 'landscape' : 'portrait'};margin:${o.template === 'table' ? '16mm 16mm' : '14mm 15mm'}}
+  @page{size:A4 ${o.landscape ? 'landscape' : 'portrait'};margin:${mv}mm ${mh}mm}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
+  /* 화면 미리보기: 인쇄 여백(@page)을 같은 크기의 안쪽 여백으로 흉내 내고, 쪽이 나뉘는 대략의 위치를 점선으로 표시 (인쇄에는 나오지 않음) */
+  @media screen{
+    html{background:#fff}
+    body{padding:${mv}mm ${mh}mm;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(${ph}mm - .5mm),rgba(200,60,60,.45) calc(${ph}mm - .5mm),rgba(200,60,60,.45) ${ph}mm);background-origin:content-box;background-clip:border-box}
+  }
   body{font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;font-size:${base}px;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   h1,h2,h3,p,ul{margin:0}
   .pg{padding:0}

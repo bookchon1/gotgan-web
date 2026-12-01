@@ -64,6 +64,7 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
               <small>내려받아 각 프로그램(한글·PDF)으로 인쇄하세요.</small>
             </div>
           )}
+          <small className="pv-hint">화면의 빨간 점선은 쪽이 나뉘는 대략의 위치입니다(인쇄에는 나오지 않음). 인쇄하면 쪽마다 위·아래·좌우 여백이 들어갑니다.</small>
           <div className="pv-ft"><button className="pk-b g" onClick={onClose}>닫기</button><button className="pk-b p" onClick={print} disabled={!urls}>인쇄</button></div>
         </div>
         <div className="pv-main">

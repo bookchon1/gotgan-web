@@ -1612,3 +1612,9 @@ button.dx-node{gap:0;padding-left:12px}
 .pv-th button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:8px;background:none;padding:6px 0 4px;font-size:11.5px;color:inherit;cursor:pointer}
 .pv-th button i{display:block;width:20px;height:20px;border-radius:50%}
 .pv-th button.on{border-color:#2C6049;box-shadow:0 0 0 1px #2C6049 inset;font-weight:700}
+.pk-row.dg{cursor:grab;position:relative}
+.pk-row.dg.drag{opacity:.4}
+.pk-row.dg.ov-t::before,.pk-row.dg.ov-b::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--brand)}
+.pk-row.dg.ov-t::before{top:-1px}.pk-row.dg.ov-b::after{bottom:-1px}
+.pk-grip{color:#999;font-size:16px;line-height:1;padding:0 2px;user-select:none}
+.pk-no{flex:none;min-width:1.4em;text-align:right;font-size:12px;color:#888;font-variant-numeric:tabular-nums}

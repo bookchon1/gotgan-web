@@ -33,11 +33,13 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
     setBusy(name)
     try { await fn() } catch (e) { alert(e instanceof Error ? e.message : '실패했습니다.') } finally { setBusy(null) }
   }
-  function move(i: number, d: -1 | 1) {
-    const j = i + d
-    if (j < 0 || j >= items.length) return
-    const next = items.slice();
-    [next[i], next[j]] = [next[j], next[i]]
+  const [drag, setDrag] = useState<number | null>(null)
+  const [over, setOver] = useState<number | null>(null)
+  function drop(to: number) {
+    if (drag === null || drag === to) return
+    const next = items.slice()
+    const [m] = next.splice(drag, 1)
+    next.splice(to, 0, m)
     setItems(next)
   }
   async function save() {
@@ -71,7 +73,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
           <div className="pk-cols">
             <div className="pk-list">
               <div className="pk-h">
-                선택한 항목 {items.length}개 <span>위아래로 순서를 바꿀 수 있어요</span>
+                선택한 항목 {items.length}개 <span>끌어서 순서를 바꿀 수 있어요</span>
                 <span className="pk-hb">
                   {canSave && <button disabled={!items.length || !!busy} onClick={save}>구성으로 저장</button>}
                   <button disabled={!items.length || !!busy} onClick={() => { setItems([]); setLoaded(null) }}>모두 해제</button>
@@ -79,11 +81,19 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
               </div>
               {items.length === 0 && <div className="pk-empty">체크한 항목이 여기에 표시됩니다.</div>}
               {items.map((it, i) => (
-                <div className="pk-row" key={it.key}>
+                <div
+                  className={`pk-row dg${drag === i ? ' drag' : ''}${over === i && drag !== null && drag !== i ? (drag < i ? ' ov-b' : ' ov-t') : ''}`}
+                  key={it.key}
+                  draggable
+                  onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)) }}
+                  onDragOver={(e) => { e.preventDefault(); if (over !== i) setOver(i) }}
+                  onDrop={(e) => { e.preventDefault(); drop(i); setDrag(null); setOver(null) }}
+                  onDragEnd={() => { setDrag(null); setOver(null) }}
+                >
+                  <span className="pk-grip" title="끌어서 순서 변경">⠿</span>
+                  <span className="pk-no">{i + 1}</span>
                   <span className={`pk-tag ${it.kind}`}>{KIND_LABEL[it.kind]}</span>
                   <span className="pk-nm">{it.title}{it.kind === 'sec' ? ` (${it.rowIds.length})` : ''}</span>
-                  <button title="위로" onClick={() => move(i, -1)} disabled={i === 0}>▲</button>
-                  <button title="아래로" onClick={() => move(i, 1)} disabled={i === items.length - 1}>▼</button>
                   <button title="빼기" onClick={() => setItems(items.filter((x) => x.key !== it.key))}>✕</button>
                 </div>
               ))}

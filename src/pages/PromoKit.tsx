@@ -330,6 +330,40 @@ export function PromoKit({ canManage, pack, setPack }: {
     try { await navigator.clipboard.writeText(s); alert('복사되었습니다.') } catch { alert('복사하지 못했습니다.') }
   }
 
+  // 펼침(기본은 모두 접힘, 검색 중에는 펼침)
+  const isOpen = (k: string) => openSec[k] ?? !!q
+  const allKeys = ['text', ...secKeys, 'files']
+  const allOpen = allKeys.every(isOpen)
+  const setAllOpen = (v: boolean) => setOpenSec(Object.fromEntries(allKeys.map((k) => [k, v])))
+  // 프로필 전체 선택: 소개 + 홍보글 + 모든 이력(첨부 파일 포함). 자료 파일 칸은 따로 고른다.
+  const secRowsOf = (sk: string) => recs.filter((r) => r.profile_key === p?.key && r.section === sk)
+  const textSelN = texts.filter((t) => inPack(`text:${t.id}`)).length
+  const everything = !!p && (p.kind !== 'person' || !!inPack(`intro:${p.key}`)) && textSelN === texts.length &&
+    secKeys.every((sk) => { const rows = secRowsOf(sk); const it = inPack(`sec:${p.key}:${sk}`); return !rows.length || (it?.kind === 'sec' && it.rowIds.length === rows.length) })
+  const anySelected = !!p && (textSelN > 0 || !!inPack(`intro:${p.key}`) || secKeys.some((sk) => !!inPack(`sec:${p.key}:${sk}`)))
+  function toggleEverything() {
+    if (!p) return
+    const secs = secKeys.map((sk) => [sk, secRowsOf(sk)] as const).filter(([, r]) => r.length)
+    const files = secs.flatMap(([, r]) => r.flatMap(recFiles))
+    if (everything) {
+      const drop = new Set([`intro:${p.key}`, ...texts.map((t) => `text:${t.id}`), ...secKeys.map((sk) => `sec:${p.key}:${sk}`)])
+      setPack(dropFiles(pack.filter((x) => !drop.has(x.key)), files))
+      return
+    }
+    let next = pack
+    if (p.kind === 'person' && !inPack(`intro:${p.key}`)) next = putItem(next, introItem(p, priv, false))
+    for (const t of texts) if (!next.some((x) => x.key === `text:${t.id}`)) next = [...next, textItem(p, t)]
+    for (const [sk, rows] of secs) next = putItem(next, secItem(p, sk, rows))
+    setPack(addFiles(next, files))
+  }
+  function toggleTexts() {
+    if (!p) return
+    const ids = new Set(texts.map((t) => `text:${t.id}`))
+    if (textSelN === texts.length) setPack(pack.filter((x) => !ids.has(x.key)))
+    else setPack([...pack, ...texts.filter((t) => !inPack(`text:${t.id}`)).map((t) => textItem(p, t))])
+  }
+  const looseOn = looseFiles.filter((d) => inPack(`doc:${d.id}`)).length
+  const toggleLoose = () => setPack(looseOn === looseFiles.length ? dropFiles(pack, looseFiles) : addFiles(pack, looseFiles))
   const introSel = p ? inPack(`intro:${p.key}`) : undefined
   const withContact = !!(introSel && introSel.kind === 'intro' && introSel.withContact)
   const showContact = !!(p && p.kind === 'person' && isAdmin && priv && (priv.phone || priv.email || priv.birth))
@@ -395,13 +429,23 @@ export function PromoKit({ canManage, pack, setPack }: {
             )}
           </div>
 
+          <div className="pk-tools">
+            <button className="pk-tb" onClick={toggleEverything} disabled={!p}>{everything ? '전체 선택 해제' : '전체 선택'}</button>
+            <button className="pk-tb" onClick={() => setAllOpen(!allOpen)}>{allOpen ? '모두 접기' : '모두 펼치기'}</button>
+            <span className="pk-tn">{anySelected ? '소개·홍보글·이력(첨부 포함)을 한 번에 고릅니다' : '소개·홍보글·이력을 한 번에 고를 수 있어요'}</span>
+          </div>
+
           {(texts.length > 0 || canManage) && p.kind === 'person' && (
             <section className="pk-card">
               <div className="pk-ch">
-                <h3>홍보글 <small>문장만 골라 쓰기</small></h3>
+                <label className="pk-cb"><input type="checkbox" checked={texts.length > 0 && textSelN === texts.length} ref={(el) => { if (el) el.indeterminate = textSelN > 0 && textSelN < texts.length }} onChange={toggleTexts} disabled={!texts.length} /></label>
+                <button className="pk-sh" onClick={() => setOpenSec({ ...openSec, text: !isOpen('text') })} aria-expanded={isOpen('text')}>
+                  <h3>홍보글 <small>{texts.length}건{textSelN ? ` · ${textSelN} 선택` : ''}</small></h3>
+                  <span>{isOpen('text') ? '접기 ▾' : '펼치기 ▸'}</span>
+                </button>
                 {canManage && <button className="btn txt pk-plus" onClick={() => setEditText('new')}>+ 추가</button>}
               </div>
-              {texts.map((t) => {
+              {isOpen('text') && texts.map((t) => {
                 const sel = !!inPack(`text:${t.id}`)
                 return (
                   <div key={t.id} className={`pk-txt${sel ? ' sel' : ''}`}>
@@ -433,7 +477,7 @@ export function PromoKit({ canManage, pack, setPack }: {
             const sel = inPack(`sec:${p.key}:${sk}`)
             const selIds = new Set(sel && sel.kind === 'sec' ? sel.rowIds : [])
             const allOn = all.length > 0 && selIds.size === all.length
-            const open = openSec[sk] ?? (!!q || all.length <= 12)
+            const open = isOpen(sk)
             return (
               <section className="pk-card" key={sk}>
                 <div className="pk-ch">
@@ -488,15 +532,17 @@ export function PromoKit({ canManage, pack, setPack }: {
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }}
               onDrop={(e) => { if (!canManage) return; e.preventDefault(); setDrag(false); void uploadTo(null, e.dataTransfer.files) }}>
               <div className="pk-ch">
-                <h3>자료 파일 <small>{looseFiles.length}개 · 프로필·약력·사진 등</small></h3>
-                <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-                  {canManage && tidy.length > 0 && <button className="btn txt" onClick={tidyNames} title="이미 올린 사진 이름을 폴더이름 01, 02… 로 한 번에 정리 (부서자료에도 반영)">사진 이름 정리 ({tidy.length})</button>}
-                  {addBtn(null)}
-                </span>
+                <label className="pk-cb"><input type="checkbox" checked={looseFiles.length > 0 && looseOn === looseFiles.length} ref={(el) => { if (el) el.indeterminate = looseOn > 0 && looseOn < looseFiles.length }} onChange={toggleLoose} disabled={!looseFiles.length} /></label>
+                <button className="pk-sh" onClick={() => setOpenSec({ ...openSec, files: !isOpen('files') })} aria-expanded={isOpen('files')}>
+                  <h3>자료 파일 <small>{looseFiles.length}개{looseOn ? ` · ${looseOn} 선택` : ''}</small></h3>
+                  <span>{isOpen('files') ? '접기 ▾' : '펼치기 ▸'}</span>
+                </button>
+                {canManage && tidy.length > 0 && <button className="btn txt pk-plus" onClick={tidyNames} title="이미 올린 사진 이름을 폴더이름 01, 02… 로 한 번에 정리 (부서자료에도 반영)">이름 정리 ({tidy.length})</button>}
+                {addBtn(null)}
               </div>
               {upMsg && <div className="pk-busy" style={{ margin: '4px 0' }}>{upMsg}</div>}
-              {looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 「+ 추가」를 누르거나 파일을 이 카드 위로 끌어다 놓으세요.</div>}
-              {Array.from(new Set(looseFiles.map((d) => filesBy.path(d.folder_id).join(' / ')))).sort().map((g) => (
+              {isOpen('files') && looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 「+ 추가」를 누르거나 파일을 이 카드 위로 끌어다 놓으세요.</div>}
+              {isOpen('files') && Array.from(new Set(looseFiles.map((d) => filesBy.path(d.folder_id).join(' / ')))).sort().map((g) => (
                 <div key={g}>
                   <div className="pk-fg">{g || '(루트)'}</div>
                   {fileList(looseFiles.filter((d) => filesBy.path(d.folder_id).join(' / ') === g), g ? g.split(' / ') : [])}

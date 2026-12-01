@@ -1660,3 +1660,9 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .pv-th button:hover{transform:scale(1.12)}
 .pv-th button.on{box-shadow:0 0 0 2px var(--ink)}
 .pv-th button.on{border-color:#fff}
+
+/* 대외홍보: 언론·영상·증명서 등 링크가 있는 항목 */
+.pk-chip{display:inline-block;margin-right:7px;padding:1px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-ink);font-size:11.5px;font-weight:700;line-height:1.6;vertical-align:1px}
+.pk-ext{margin-left:8px;font-size:12px;font-weight:600;color:var(--brand-ink);white-space:nowrap}
+.pk-ext:hover{text-decoration:underline}
+.pk-nas{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;word-break:break-all}

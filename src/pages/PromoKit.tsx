@@ -4,7 +4,7 @@ import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner } from '../components/States'
 import {
-  profileSections, secDef, introItem, secItem, textItem, docItem, isImage,
+  profileSections, secDef, LINK_SECTIONS, CHIP_SECTIONS, LONGTEXT_SECTIONS, introItem, secItem, textItem, docItem, isImage,
   type PackItem, type PromoPrivate, type PromoProfile, type PromoRecord, type PromoText,
 } from '../lib/promo'
 
@@ -499,23 +499,30 @@ export function PromoKit({ canManage, pack, setPack }: {
                   <div className="pk-rows">
                     {shown.map((r) => {
                       const on = selIds.has(r.id)
+                      const chip = CHIP_SECTIONS.includes(def.k) ? r.place : null
                       const meta = [def.k === 'work' ? (r.place ? `${r.place}${/^[\d.*\s]+$/.test(r.place) ? 'cm' : ''}` : null) : null,
-                        def.k === 'work' ? r.org : def.k === 'cert' || def.k === 'edu' || def.k === 'award' ? [r.org, r.detail].filter(Boolean).join(' · ') : null,
+                        def.k === 'work' ? r.org : def.k === 'cert' || def.k === 'edu' || def.k === 'award' || def.k === 'scert' ? [r.org, r.detail].filter(Boolean).join(' · ') : null,
                         def.k === 'exhibit' ? [r.org, r.place].filter(Boolean).join(' · ') : null,
                         def.k === 'lecture' ? [r.detail, r.org, r.place].filter(Boolean).join(' · ') : null,
+                        def.k === 'media' ? r.org : null,
+                        def.k === 'corp' ? r.detail : null,
                         def.k.startsWith('lab_') ? r.place : null].filter(Boolean).join(' · ')
+                      const longDet = LONGTEXT_SECTIONS.includes(def.k) && !!r.detail
+                      const ext = r.link && LINK_SECTIONS.includes(def.k) && !['paper', 'book'].includes(def.k)
                       return (
                         <div key={r.id} className={`pk-rec${on ? ' sel' : ''}`}>
                           <label className="pk-cb"><input type="checkbox" checked={on} onChange={() => toggleRow(sk, all, r)} /></label>
                           <span className="pk-yr">{r.year ?? ''}</span>
                           <div className="pk-rt">
-                            <div>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}
+                            <div>{chip && <span className="pk-chip">{chip}</span>}{r.link && !ext ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}
+                              {ext && <a className="pk-ext" href={r.link!} target="_blank" rel="noreferrer" title={r.link!}>열기 ↗</a>}
                               {(recFiles(r).length > 0 || canManage) && (
                                 <button className="pk-clip" onClick={() => setOpenFiles({ ...openFiles, [r.id]: !(openFiles[r.id] ?? (def.k === 'work' && recFiles(r).length > 0)) })} title="첨부파일">📎 {recFiles(r).length || '＋'}</button>
                               )}
                             </div>
                             {meta && <div className="pk-meta">{meta}</div>}
-                            {def.k === 'work' && r.detail && <div className="pk-det">{r.detail}</div>}
+                            {longDet && <div className="pk-det">{r.detail}</div>}
+                            {def.k === 'video' && r.detail && <div className="pk-meta pk-nas">{r.detail}</div>}
                             {(openFiles[r.id] ?? (def.k === 'work' && recFiles(r).length > 0)) && fileList(recFiles(r), [r.title])}
                           </div>
                           {canManage && (
@@ -632,11 +639,11 @@ function RecordModal({ profileKey, section, rec, nextSort, onClose, onSaved }: {
             {def.placeL && <div className="mfield" style={{ flex: 1 }}><label>{def.placeL}</label><input className="ctl" value={f.place} onChange={(e) => set('place', e.target.value)} /></div>}
           </div>
           {def.detailL && <div className="mfield"><label>{def.detailL}</label>
-            {section === 'work'
+            {LONGTEXT_SECTIONS.includes(section)
               ? <textarea className="ctl" rows={5} value={f.detail} onChange={(e) => set('detail', e.target.value)} style={{ resize: 'vertical' }} />
               : <input className="ctl" value={f.detail} onChange={(e) => set('detail', e.target.value)} />}
           </div>}
-          {(section === 'paper' || section === 'book') && <div className="mfield"><label>링크</label><input className="ctl" value={f.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" /></div>}
+          {LINK_SECTIONS.includes(section) && <div className="mfield"><label>{section === 'paper' || section === 'book' ? '링크' : '링크 (원문·백업)'}</label><input className="ctl" value={f.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" /></div>}
           {err && <div className="login-alert err" style={{ margin: '8px 0 0' }}>{err}</div>}
         </div>
         <div className="mf">

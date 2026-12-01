@@ -35,15 +35,32 @@ export const SECTIONS: SectionDef[] = [
   S('lab_arch', '건축 (단청·보수)', '연도', '', '위치', ''),
   S('lab_paint', '서화 (탱화·보존처리)', '연도', '', '위치', ''),
   S('lab_form', '조형 (불상·조각)', '연도', '', '위치', ''),
+  // 노션 홍보실 자료 — 링크(원문·백업)가 있는 항목들
+  S('media', '언론·방송·유튜브', '게재일', '매체', '구분', '내용·활용'),
+  S('video', '영상자료', '일자', '', '구분', 'NAS 경로'),
+  S('doc', '소개서·가이드북·브랜드', '업데이트', '', '구분', ''),
+  S('corp', '증명서·등록서류', '발급일', '', '', '유효기간·비고'),
+  S('scert', '직원 자격증', '취득일', '발급기관', '성명', '자격번호'),
 ]
+/** 원문·백업 링크를 입력할 수 있는 섹션 */
+export const LINK_SECTIONS = ['paper', 'book', 'media', 'video', 'doc', 'corp']
+/** 구분 칩으로 보여 줄 섹션 (place 칸이 '기사·방송' 같은 종류/성명) */
+export const CHIP_SECTIONS = ['media', 'video', 'doc', 'scert']
+/** 내용 칸이 여러 줄인 섹션 */
+export const LONGTEXT_SECTIONS = ['work', 'media']
+/** 여러 줄 내용 중 인쇄에 쓰는 부분 ("활용:"·"비고:" 로 시작하는 내부 메모는 뺀다) */
+export const printDetail = (d: string | null): string =>
+  (d ?? '').split('\n').filter((l) => l.trim() && !/^(활용|비고|NAS)\s*[:：]/.test(l.trim())).join('\n')
 /** 프로필별로 보여 줄 섹션 */
 export const PROFILE_SECTIONS: Record<string, string[]> = {
-  kdr: ['edu', 'cert', 'paper', 'book', 'work', 'career', 'exhibit', 'lecture', 'award'],
+  kdr: ['edu', 'cert', 'paper', 'book', 'work', 'career', 'exhibit', 'lecture', 'award', 'media', 'video', 'doc', 'corp'],
   ksh: ['edu', 'cert', 'career'],
-  dorae: [],
-  lab: ['lab_arch', 'lab_paint', 'lab_form'],
+  dorae: ['media', 'doc', 'corp'],
+  lab: ['lab_arch', 'lab_paint', 'lab_form', 'media', 'video', 'doc', 'corp'],
+  thebook: ['corp'],
+  staff: ['scert', 'media'],
   hok: ['lab_arch', 'lab_paint', 'lab_form'],
-  ihk: ['lab_arch', 'lab_paint', 'lab_form'],
+  ihk: ['lab_arch', 'lab_paint', 'lab_form', 'media', 'video'],
 }
 /** 직접 만든 프로필(위 표에 없는 키)은 종류에 맞는 기본 섹션을 보여 준다 */
 export const profileSections = (p: { key: string; kind: string }): string[] =>
@@ -60,13 +77,17 @@ export function recBlock(sec: string, r: PromoRecord): PackBlock {
   if (sec === 'work') meta.push(cm, r.org)
   else if (sec === 'lecture') meta.push(r.detail, r.org, r.place)
   else if (sec.startsWith('lab_')) meta.push(r.place, r.org, r.detail)
+  else if (sec === 'media') meta.push(r.place, r.org)
+  else if (sec === 'video' || sec === 'doc') meta.push(r.place)
+  else if (sec === 'corp') meta.push(r.detail)
+  else if (sec === 'scert') meta.push(r.place, r.org, r.detail)
   else meta.push(r.org, r.place, r.detail) // 학력·수료·수상·전시 등: 입력된 기관·장소·내용을 모두 보여준다
   const m = meta.filter(Boolean).join(' · ')
-  const head = `${r.year ? r.year + '  ' : ''}${r.title}${m ? ` — ${m}` : ''}${r.link ? `\n${r.link}` : ''}`
+  const head = `${r.year ? r.year + '  ' : ''}${r.title}${m ? ` — ${m}` : ''}${r.link && !['video', 'doc', 'corp'].includes(sec) ? `\n${r.link}` : ''}`
   const d = secDef(sec)
-  const fields = ([[d.yearL || '연도', r.year], ['명칭', r.title], [d.orgL, r.org], [d.placeL, r.place], [d.detailL, r.detail]] as [string, string | null][])
+  const fields = ([[d.yearL || '연도', r.year], ['명칭', r.title], [d.orgL, r.org], [d.placeL, r.place], [d.detailL, sec === 'media' ? printDetail(r.detail) : sec === 'video' ? null : r.detail]] as [string, string | null][])
     .filter(([l, v]) => l && v && String(v).trim()).map(([l, v]) => [l, String(v)] as [string, string])
-  return { head, body: sec === 'work' && r.detail ? r.detail : undefined, year: r.year ?? '', title: r.title, meta: m, fields }
+  return { head, body: sec === 'work' && r.detail ? r.detail : sec === 'media' && printDetail(r.detail) ? printDetail(r.detail) : undefined, year: r.year ?? '', title: r.title, meta: m, fields }
 }
 
 // ── 선택 항목 ──

@@ -110,6 +110,7 @@ function css(o: PrintOpts, today: string): string {
   .card,.pr-box,.im{border-radius:2.6mm}
   .meta{color:#6b6b6b;font-size:.86em}
   .m{color:#6b6b6b;font-size:.86em}
+  .mp{display:inline-block;max-width:100%;vertical-align:baseline}
   h2{break-after:avoid;page-break-after:avoid}
   /* 화면 미리보기: 실제 A4 쪽처럼 나열 (인쇄에는 적용 안 됨) */
   @media screen{
@@ -268,21 +269,23 @@ function css(o: PrintOpts, today: string): string {
 }
 
 type Sec = Extract<PackItem, { kind: 'sec' }>
+/** 부가정보(기관 · 번호 …)는 ' · ' 단위로만 줄이 바뀌고, 한 덩어리("제 0719호")는 중간에서 끊기지 않게 한다 */
+const mp = (m: string | null | undefined, sep = ' · ') => (m ?? '').split(sep).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="mp">${esc(x)}</span>`).join(sep)
 const nrm = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
 function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () => ''): string {
   const rows = it.blocks
   const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
-  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
+  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
   const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>
-      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</td><td class="m">${esc(b.meta ?? '')}</td></tr>`).join('')}</tbody></table>`
+      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</td><td class="m">${mp(b.meta)}</td></tr>`).join('')}</tbody></table>`
   }
   if (o.template === 'card') {
-    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
+    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${mp(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
   }
   if (o.template === 'timeline') {
-    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</div></div>`).join('')
+    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</div></div>`).join('')
   }
   if (o.template === 'profile') {
     if (rows.length > 4 && rows.length <= 28 && !rows.some((b) => T(b))) {
@@ -292,7 +295,7 @@ function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () =
     return rows.map(line).join('')
   }
   if (rows.some((b) => b.body)) {
-    return rows.map((b) => `<div class="item"><b>${esc(b.title ?? b.head)}</b> <span class="m">${esc([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div>`).join('')
+    return rows.map((b) => `<div class="item"><b>${esc(b.title ?? b.head)}</b> <span class="m">${mp([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div>`).join('')
   }
   return rows.map(line).join('')
 }
@@ -361,8 +364,8 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
         let no = 0
         return chunks.map((ch, ci) => `<tr${ch.some((b) => thumbs(b.title ?? b.head)) ? ' class="sp"' : ''}><th>${esc(label)}${ci ? '<small>(계속)</small>' : `<small>${sc.blocks.length}건</small>`}</th><td class="nl">${ch.map((b) => {
           no++
-          const sub = [b.year, b.meta].filter(Boolean).join(', ')
-          return `<div class="it"><span class="no">${no}.</span><span class="tx">${esc(b.title ?? b.head)}${sub ? `<span class="m">(${esc(sub)})</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${thumbs(b.title ?? b.head)}</span></div>`
+          const sub = [b.year, b.meta].filter(Boolean).join(' · ')
+          return `<div class="it"><span class="no">${no}.</span><span class="tx">${esc(b.title ?? b.head)}${sub ? `<span class="m">(${mp(sub)})</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${thumbs(b.title ?? b.head)}</span></div>`
         }).join('')}</td></tr>`)
       })
       body += `<div class="sec"><h2>경력·실적</h2><table class="f"><tbody>${rowsHtml.join('')}</tbody></table></div>`

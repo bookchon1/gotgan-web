@@ -102,11 +102,17 @@ export function PromoKit({ canManage, pack, setPack }: {
     const m = new Map<string, string>()
     const groups = new Map<string, FileRow[]>()
     for (const d of filesBy.mine) { if (isImage(d.file_name)) groups.set(d.folder_id ?? '', [...(groups.get(d.folder_id ?? '') ?? []), d]) }
+    const rx = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     for (const [fid, list] of groups) {
       const fname = byId.get(fid) ?? '사진'
       const all = normName(fname) === normName('사진')
+      const re = new RegExp(`^${rx(fname)} (\\d+)$`)
       const pad = (n: number) => String(n).padStart(2, '0')
-      list.slice().sort(natural).forEach((d, i) => { if (all || junkName(d.file_name ?? d.title)) m.set(d.id, `${fname} ${pad(i + 1)}`) })
+      // 이미 '사진 07'처럼 정리된 것은 그대로 두고, 새로 올린 것만 다음 번호부터 붙인다
+      const done = list.filter((d) => re.test(d.title.trim()))
+      let n = Math.max(0, ...done.map((d) => Number(d.title.trim().match(re)![1])))
+      done.forEach((d) => m.set(d.id, d.title.trim()))
+      list.filter((d) => !re.test(d.title.trim()) && (all || junkName(d.file_name ?? d.title))).sort(natural).forEach((d) => m.set(d.id, `${fname} ${pad(++n)}`))
     }
     return m
   }, [filesBy, folders])
@@ -115,6 +121,21 @@ export function PromoKit({ canManage, pack, setPack }: {
     const l = labels.get(d.id)
     const ext = (d.file_name ?? '').match(/\.[^.]+$/)?.[0] ?? ''
     return docItem({ id: d.id, title: l ?? d.title, file_path: d.file_path, file_name: l ? `${l}${ext}` : d.file_name, body: null })
+  }
+  const extOf = (d: FileRow) => (d.file_name ?? '').match(/\.[^.]+$/)?.[0] ?? ''
+  const tidy = filesBy.mine.filter((d) => { const l = labels.get(d.id); return !!l && (d.title !== l || d.file_name !== `${l}${extOf(d)}`) })
+  async function tidyNames() {
+    const ex = tidy.slice(0, 3).map((d) => `${d.file_name ?? d.title}  →  ${labels.get(d.id)}${extOf(d)}`).join('\n')
+    if (!window.confirm(`사진 ${tidy.length}장의 이름을 '폴더이름 01, 02…' 형태로 통일합니다.\n\n${ex}${tidy.length > 3 ? '\n…' : ''}\n\n부서자료의 파일 목록에도 같은 이름으로 보이며, 원래 파일명은 남지 않습니다. 계속할까요?`)) return
+    let fail = 0
+    for (let i = 0; i < tidy.length; i++) {
+      setUpMsg(`이름 정리 중… ${i + 1} / ${tidy.length}`)
+      const d = tidy[i]; const l = labels.get(d.id)!
+      const { error } = await supabase.from('documents').update({ title: l, file_name: `${l}${extOf(d)}`, updated_at: new Date().toISOString() }).eq('id', d.id)
+      if (error) fail++
+    }
+    setUpMsg(null); fileQ.reload()
+    if (fail) alert(`${fail}장은 이름을 바꾸지 못했습니다. 권한을 확인해 주세요.`)
   }
   const toggleFile = (d: FileRow) => toggle(toItem(d))
   const setAllFiles = (list: FileRow[], on: boolean) => {
@@ -415,6 +436,7 @@ export function PromoKit({ canManage, pack, setPack }: {
               <div className="pk-ch">
                 <h3>자료 파일 <small>{looseFiles.length}개 · 프로필·약력·사진 등</small></h3>
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
+                  {canManage && tidy.length > 0 && <button className="btn txt" onClick={tidyNames} title="사진 이름을 폴더이름 01, 02… 로 통일 (부서자료에도 반영)">사진 이름 통일 ({tidy.length})</button>}
                   {addBtn(['사진'], '＋ 사진 추가', true)}
                   {addBtn([], '＋ 파일 추가', false)}
                 </span>

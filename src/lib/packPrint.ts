@@ -14,13 +14,23 @@ export interface PrintOpts {
   showDate: boolean
   subtitle: string
 }
-export type FontKey = 'gothic' | 'myeongjo' | 'nanumgothic' | 'nanummyeongjo' | 'gowun'
-export const FONTS: { k: FontKey; t: string; stack: string; gf: string }[] = [
-  { k: 'gothic', t: '고딕 (Noto Sans)', stack: '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif', gf: 'Noto+Sans+KR:wght@400;600;800' },
-  { k: 'myeongjo', t: '명조 (Noto Serif)', stack: '"Noto Serif KR","Batang","AppleMyungjo",serif', gf: 'Noto+Serif+KR:wght@400;600;800' },
-  { k: 'nanumgothic', t: '나눔고딕', stack: '"Nanum Gothic","Malgun Gothic",sans-serif', gf: 'Nanum+Gothic:wght@400;700;800' },
-  { k: 'nanummyeongjo', t: '나눔명조', stack: '"Nanum Myeongjo","Batang",serif', gf: 'Nanum+Myeongjo:wght@400;700;800' },
-  { k: 'gowun', t: '고운바탕', stack: '"Gowun Batang","Batang",serif', gf: 'Gowun+Batang:wght@400;700' },
+export type FontKey = 'gothic' | 'pretendard' | 'ibmplex' | 'nanumgothic' | 'gowundodum' | 'sunflower' | 'myeongjo' | 'nanummyeongjo' | 'gowun' | 'hahmlet' | 'songmyung' | 'blackhan' | 'dohyeon' | 'jua' | 'pen'
+export const FONTS: { k: FontKey; g: string; t: string; stack: string; url: string }[] = [
+  { k: 'gothic', g: '고딕체', t: '고딕 (Noto Sans)', stack: '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap' },
+  { k: 'pretendard', g: '고딕체', t: '프리텐다드', stack: '"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif', url: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css' },
+  { k: 'ibmplex', g: '고딕체', t: 'IBM Plex Sans KR', stack: '"IBM Plex Sans KR","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap' },
+  { k: 'nanumgothic', g: '고딕체', t: '나눔고딕', stack: '"Nanum Gothic","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap' },
+  { k: 'gowundodum', g: '고딕체', t: '고운돋움', stack: '"Gowun Dodum","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap' },
+  { k: 'sunflower', g: '고딕체', t: '해바라기 (Sunflower)', stack: '"Sunflower","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Sunflower:wght@300;500;700&display=swap' },
+  { k: 'myeongjo', g: '명조체', t: '명조 (Noto Serif)', stack: '"Noto Serif KR","Batang","AppleMyungjo",serif', url: 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;800&display=swap' },
+  { k: 'nanummyeongjo', g: '명조체', t: '나눔명조', stack: '"Nanum Myeongjo","Batang",serif', url: 'https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap' },
+  { k: 'gowun', g: '명조체', t: '고운바탕', stack: '"Gowun Batang","Batang",serif', url: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap' },
+  { k: 'hahmlet', g: '명조체', t: '함렛 (Hahmlet)', stack: '"Hahmlet","Batang",serif', url: 'https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600;800&display=swap' },
+  { k: 'songmyung', g: '명조체', t: '송명 (Song Myung)', stack: '"Song Myung","Batang",serif', url: 'https://fonts.googleapis.com/css2?family=Song+Myung&display=swap' },
+  { k: 'blackhan', g: '개성체', t: '검은고딕 (제목용)', stack: '"Black Han Sans","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap' },
+  { k: 'dohyeon', g: '개성체', t: '도현', stack: '"Do Hyeon","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap' },
+  { k: 'jua', g: '개성체', t: '주아', stack: '"Jua","Malgun Gothic",sans-serif', url: 'https://fonts.googleapis.com/css2?family=Jua&display=swap' },
+  { k: 'pen', g: '개성체', t: '나눔 펜 손글씨', stack: '"Nanum Pen Script","Malgun Gothic",cursive', url: 'https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap' },
 ]
 export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] = [
   { g: '소개 자료', k: 'profile', t: '프로필 요약본', d: 'A4 한 장. 이름·소개·주요 이력을 요약' },
@@ -34,18 +44,21 @@ export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] 
   { g: '사진·도록', k: 'catalog', t: '작품 도록 (표지형)', d: '표지 + 사진을 크게, 설명은 캡션으로' },
   { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
-export type ThemeKey = 'sage' | 'green' | 'navy' | 'wine' | 'slate' | 'teal' | 'brown' | 'gold' | 'mono'
-// 회사소개서 톤의 절제된 색상: 강조색 / 표지·제목 진한색 / 연한 바탕 / 선
+export type ThemeKey = string
+// 회사소개서 톤의 절제된 20색: 강조색 / 표지·제목 진한색 → 연한 바탕·선은 강조색에서 계산
+const mix = (hex: string, w: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - w) + 255 * w).toString(16).padStart(2, '0')).join('')
+const th = (k: string, t: string, ac: string, ac2: string) => ({ k, t, ac, ac2, soft: mix(ac, 0.9), line: mix(ac, 0.74) })
 export const THEMES: { k: ThemeKey; t: string; ac: string; ac2: string; soft: string; line: string }[] = [
-  { k: 'sage', t: '세이지', ac: '#5F7753', ac2: '#34452D', soft: '#EEF0E6', line: '#D5D9C6' },
-  { k: 'green', t: '포레스트', ac: '#2C6049', ac2: '#1B3D2E', soft: '#EEF3F0', line: '#CBD8D0' },
-  { k: 'navy', t: '네이비', ac: '#28497A', ac2: '#14284A', soft: '#EDF1F7', line: '#C8D2E2' },
-  { k: 'wine', t: '와인', ac: '#7C2D3D', ac2: '#4F1824', soft: '#F6EEF0', line: '#E0CBD0' },
-  { k: 'slate', t: '슬레이트', ac: '#3E4C59', ac2: '#1F2933', soft: '#F0F2F4', line: '#CFD5DB' },
-  { k: 'teal', t: '딥틸', ac: '#14656D', ac2: '#0A3E44', soft: '#ECF4F5', line: '#C2DADD' },
-  { k: 'brown', t: '모카', ac: '#6E4B2E', ac2: '#412B17', soft: '#F5EFE9', line: '#DCCDBE' },
-  { k: 'gold', t: '브랜드 금', ac: '#8C6E17', ac2: '#5C4709', soft: '#FAF5E6', line: '#E6DAB5' },
-  { k: 'mono', t: '흑백', ac: '#2b2b2b', ac2: '#111111', soft: '#f2f2f2', line: '#c8c8c8' },
+  th('sage', '세이지', '#5F7753', '#34452D'), th('green', '포레스트', '#2C6049', '#1B3D2E'),
+  th('moss', '모스', '#6E7A3A', '#3F4720'), th('mint', '민트', '#3E8E7E', '#1F5247'),
+  th('teal', '딥틸', '#14656D', '#0A3E44'), th('ocean', '오션', '#1F6F8B', '#0F4256'),
+  th('navy', '네이비', '#28497A', '#14284A'), th('indigo', '인디고', '#3F4A8A', '#232B58'),
+  th('lavender', '라벤더', '#7A6FA0', '#473F68'), th('plum', '플럼', '#5E3A6B', '#3A2143'),
+  th('wine', '와인', '#7C2D3D', '#4F1824'), th('rose', '더스티로즈', '#A0566A', '#632F3B'),
+  th('terra', '테라코타', '#B35A3C', '#6E321F'), th('amber', '앰버', '#A8741A', '#6B4608'),
+  th('gold', '브랜드 금', '#8C6E17', '#5C4709'), th('mocha', '모카', '#6E4B2E', '#412B17'),
+  th('taupe', '토프', '#8A7968', '#51463B'), th('steel', '스틸', '#5B7083', '#33414E'),
+  th('slate', '슬레이트', '#3E4C59', '#1F2933'), { k: 'mono', t: '차콜(흑백)', ac: '#2b2b2b', ac2: '#111111', soft: '#f2f2f2', line: '#c8c8c8' },
 ]
 
 export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', theme: 'sage', cols: 2, showDate: true, subtitle: '' }
@@ -82,8 +95,8 @@ const MT = 15, MB = 18, MH = 15 // 용지 여백(mm): 위·아래(쪽 번호 자
 function css(o: PrintOpts, today: string): string {
   const base = o.fs
   const fnt = FONTS.find((x) => x.k === o.font) ?? FONTS[0]
-  const th = THEMES.find((x) => x.k === o.theme) ?? THEMES[0]
-  const { ac, ac2, soft, line } = th
+  const tm = THEMES.find((x) => x.k === o.theme) ?? THEMES[0]
+  const { ac, ac2, soft, line } = tm
   const phh = o.landscape ? 210 : 297
   const ph = phh - MT - MB
   const gh = o.cols === 1 ? Math.round(ph * 0.82) : Math.round(ph / (o.landscape ? 3 : o.cols === 2 ? 4 : 5) - 10)
@@ -138,6 +151,7 @@ function css(o: PrintOpts, today: string): string {
   .r .t b{font-weight:600}
   .r .t .m,.item .m{margin-left:2mm}
   .wk{break-inside:auto;page-break-inside:auto}
+  .wk.fit,.fr.fit,.item.fit{break-inside:avoid;page-break-inside:avoid}
   .wk .r{break-after:avoid;page-break-after:avoid}
   .bimg{display:flex;flex-wrap:wrap;gap:2mm;margin:1.4mm 0 1.6mm}
   .bimg img{height:${o.cols === 1 ? 70 : o.cols === 2 ? 44 : 30}mm;width:auto;max-width:100%;object-fit:contain;background:${soft};border:.4pt solid ${line}}
@@ -213,6 +227,7 @@ function css(o: PrintOpts, today: string): string {
   .tl-y{flex:none;width:25mm;white-space:nowrap;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
   .tl-c{flex:1;border-left:1.2pt solid ${line};padding:0 0 2.8mm 5mm;position:relative}
   .tl-c::before{content:"";position:absolute;left:-3.6pt;top:.62em;width:6pt;height:6pt;border-radius:50%;background:${ac}}
+  .tl-ph{margin-left:25mm;border-left:1.2pt solid ${line};padding:0 0 3mm 5mm}
   .tl-c b{font-weight:600}
   .tl-c .m{margin-left:2.4mm}` : ''}
   ${o.template === 'bio' ? `
@@ -270,6 +285,14 @@ function css(o: PrintOpts, today: string): string {
 }
 
 type Sec = Extract<PackItem, { kind: 'sec' }>
+/** 사진 묶음이 한 쪽 안에 들어가면 true — 들어가면 제목+사진을 한 덩어리로 묶어 쪽 끝에서 제목만 떨어지지 않게 한다 */
+function fitsPage(html: string, o: PrintOpts): boolean {
+  const n = (html.match(/<img/g) ?? []).length
+  if (!n) return true
+  const ph = (o.landscape ? 210 : 297) - MT - MB
+  const gh = o.cols === 1 ? Math.round(ph * 0.82) : Math.round(ph / (o.landscape ? 3 : o.cols === 2 ? 4 : 5) - 10)
+  return Math.ceil(n / o.cols) * (gh + 3) + 16 < ph * 0.92
+}
 /** 부가정보(기관 · 번호 …)는 ' · ' 단위로만 줄이 바뀌고, 한 덩어리("제 0719호")는 중간에서 끊기지 않게 한다 */
 const mp = (m: string | null | undefined, sep = ' · ') => (m ?? '').split(sep).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="mp">${esc(x)}</span>`).join(sep)
 const nrm = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
@@ -278,16 +301,16 @@ function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () =
   const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
   const noYear = rows.every((b) => !b.year) // 연도가 없는 분류(작품 등)는 연도 칸을 없애 글·사진을 왼쪽 선에 맞춘다
   const line0 = (b: (typeof rows)[number]) => `<div class="r">${noYear ? '' : `<span class="y">${esc(b.year ?? '')}</span>`}<span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
-  const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk">${line0(b)}${t}</div>` : line0(b) }
+  const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk${fitsPage(t, o) ? ' fit' : ''}">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>
-      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</td><td class="m">${mp(b.meta)}</td></tr>`).join('')}</tbody></table>`
+      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</td><td class="m">${mp(b.meta)}</td></tr>`).join('')}</tbody></table>${rows.map((b) => T(b)).join('')}`
   }
   if (o.template === 'card') {
-    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${mp(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
+    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${mp(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>${pair.map((b) => T(b)).join('')}`).join('')}</div>`
   }
   if (o.template === 'timeline') {
-    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</div></div>`).join('')
+    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</div></div>${T(b) ? `<div class="tl-ph">${T(b)}</div>` : ''}`).join('')
   }
   if (o.template === 'profile') {
     if (rows.length > 4 && rows.length <= 28 && !rows.some((b) => T(b))) {
@@ -297,7 +320,7 @@ function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () =
     return rows.map(line).join('')
   }
   if (rows.some((b) => b.body)) {
-    return rows.map((b) => `<div class="item"><b>${esc(b.title ?? b.head)}</b> <span class="m">${mp([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div>`).join('')
+    return rows.map((b) => `<div class="item${fitsPage(T(b), o) ? ' fit' : ''}"><b>${esc(b.title ?? b.head)}</b> <span class="m">${mp([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div>`).join('')
   }
   return rows.map(line).join('')
 }
@@ -355,7 +378,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     const grouped = secs.filter((sc) => sc.section !== 'work')
     // 작품은 작품마다 따로 표(필드 목록)로 보여준다
     works.forEach((sc) => {
-      body += `<div class="sec"><h2>${esc(secDef(sc.section).t)}</h2>${sc.blocks.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}</tbody></table>${thumbs(b.title ?? b.head) ? `<div class="frp">${thumbs(b.title ?? b.head)}</div>` : ''}</div>`).join('')}</div>`
+      body += `<div class="sec"><h2>${esc(secDef(sc.section).t)}</h2>${sc.blocks.map((b, i) => `<div class="fr${fitsPage(thumbs(b.title ?? b.head), o) ? ' fit' : ''}"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}</tbody></table>${thumbs(b.title ?? b.head) ? `<div class="frp">${thumbs(b.title ?? b.head)}</div>` : ''}</div>`).join('')}</div>`
     })
     if (grouped.length) {
       const per = (b: (typeof secs)[number]['blocks'][number]) => thumbs(b.title ?? b.head) ? 1 : 10
@@ -440,6 +463,6 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     if (o.template === 'brochure' || o.template === 'catalog') body = body.replace(/<\/div>$/, sect + '</div>')
     else body += sect
   }
-  const gf = (FONTS.find((x) => x.k === o.font) ?? FONTS[0]).gf
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${gf}&display=swap"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true,after:function(){document.querySelectorAll('.pagedjs_page_content').forEach(function(e){e.setAttribute('contenteditable','true');e.setAttribute('spellcheck','false')});var d=false;document.addEventListener('input',function(){if(!d){d=true;parent.postMessage({pv:'dirty'},'*')}});document.addEventListener('paste',function(ev){ev.preventDefault();var t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});parent.postMessage({pv:'ready'},'*')}}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`
+  const fontUrl = (FONTS.find((x) => x.k === o.font) ?? FONTS[0]).url
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${fontUrl}"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true,after:function(){document.querySelectorAll('.pagedjs_page_content').forEach(function(e){e.setAttribute('contenteditable','true');e.setAttribute('spellcheck','false')});var d=false;document.addEventListener('input',function(){if(!d){d=true;parent.postMessage({pv:'dirty'},'*')}});document.addEventListener('paste',function(ev){ev.preventDefault();var t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});parent.postMessage({pv:'ready'},'*')}}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`
 }

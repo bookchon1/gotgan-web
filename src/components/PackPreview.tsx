@@ -1,26 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { signed, type PackItem } from '../lib/promo'
-import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, THEMES, unprintable, type PrintOpts } from '../lib/packPrint'
+import type { PackItem } from '../lib/promo'
+import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, THEMES, type PrintOpts } from '../lib/packPrint'
 
 /** 선택한 자료 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
 export function PackPreview({ items, title, onClose }: { items: PackItem[]; title: string; onClose: () => void }) {
   const [opts, setOpts] = useState<PrintOpts>(() => ({ ...DEFAULT_OPTS, template: suggestTemplate(items) }))
   const [docTitle, setDocTitle] = useState(title)
   const [urls, setUrls] = useState<Record<string, string> | null>(null)
-  const [links, setLinks] = useState<{ name: string; url: string }[]>([])
   const frame = useRef<HTMLIFrameElement>(null)
   const fontTouched = useRef(false)
+  // 미리보기에서 직접 고친 글이 있을 때 용지·글꼴 등을 바꾸면 고친 내용이 사라지므로 한 번 확인한다
+  const okLayout = () => {
+    if (!dirtyRef.current) return true
+    if (!window.confirm('미리보기에서 직접 고친 내용이 있습니다.\n용지·글꼴·양식 등을 바꾸면 고친 내용이 사라집니다. 계속할까요?')) return false
+    dirtyRef.current = false; setDirty(false)
+    return true
+  }
   // 제출용 표·약력서는 명조가 어울려서 처음 한 번만 자동으로 바꿔 준다 (직접 글꼴을 고른 뒤에는 건드리지 않음)
-  const setTpl = (k: PrintOpts['template']) => setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' || k === 'bio' ? 'myeongjo' : 'gothic' }))
-  const set = <K extends keyof PrintOpts>(k: K, v: PrintOpts[K]) => setOpts((o) => ({ ...o, [k]: v }))
+  const setTpl = (k: PrintOpts['template']) => okLayout() && setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' || k === 'bio' ? 'myeongjo' : 'gothic' }))
+  const set = <K extends keyof PrintOpts>(k: K, v: PrintOpts[K]) => { if (k !== 'subtitle' && !okLayout()) return; setOpts((o) => ({ ...o, [k]: v })) }
 
   useEffect(() => {
     let live = true
     void signImages(items).then((u) => { if (live) setUrls(u) })
-    void Promise.all(unprintable(items).map(async (d) => {
-      const u = d.kind === 'doc' && d.file_path ? await signed(d.file_path, 3600) : null
-      return u ? { name: d.title, url: u } : null
-    })).then((l) => { if (live) setLinks(l.filter((x): x is { name: string; url: string } => !!x)) })
     return () => { live = false }
   }, [items])
 
@@ -72,7 +74,7 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
           {seg(opts.landscape, [{ v: false, t: '세로' }, { v: true, t: '가로' }], (v) => set('landscape', v))}
           <div className="pv-l">글꼴</div>
           <select className="pv-in" value={opts.font} onChange={(e) => { fontTouched.current = true; set('font', e.target.value as PrintOpts['font']) }}>
-            {FONTS.map((f) => <option key={f.k} value={f.k}>{f.t}</option>)}
+            {Array.from(new Set(FONTS.map((f) => f.g))).map((g) => <optgroup key={g} label={g}>{FONTS.filter((f) => f.g === g).map((f) => <option key={f.k} value={f.k}>{f.t}</option>)}</optgroup>)}
           </select>
           <div className="pv-l">글자 크기 <b>{opts.fs}</b></div>
           <div className="pv-fs">
@@ -82,18 +84,11 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
           </div>
           <div className="pv-l">색상</div>
           <div className="pv-th">{THEMES.map((t) => (
-            <button key={t.k} type="button" className={opts.theme === t.k ? 'on' : ''} title={t.t} aria-label={t.t} onClick={() => set('theme', t.k)}><i style={{ background: t.ac }} /><span>{t.t}</span></button>
+            <button key={t.k} type="button" className={opts.theme === t.k ? 'on' : ''} title={t.t} aria-label={t.t} onClick={() => set('theme', t.k)} style={{ background: t.ac }} />
           ))}</div>
           <div className="pv-l">사진 열 수</div>
           {seg(opts.cols, [{ v: 1, t: '1' }, { v: 2, t: '2' }, { v: 3, t: '3' }], (v) => set('cols', v))}
           <label className="pv-ck"><input type="checkbox" checked={opts.showDate} onChange={(e) => set('showDate', e.target.checked)} /> 날짜 표시</label>
-          {links.length > 0 && (
-            <div className="pv-nt">
-              <b>화면에서 인쇄되지 않는 파일</b>
-              {links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}
-              <small>내려받아 각 프로그램(한글·PDF)으로 인쇄하세요.</small>
-            </div>
-          )}
           {dirty && (
             <div className="pv-nt">
               <b>직접 수정한 내용이 있습니다</b>

@@ -1653,3 +1653,10 @@ button.dx-node{gap:0;padding-left:12px}
 .search,.search.r{border-radius:999px}
 .pk-tabs button.on::after{border-radius:2px}
 h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
+
+/* 색상 견본 — 이름 없이 20색, 한 줄 10개 */
+.pv-th{grid-template-columns:repeat(10,1fr);gap:7px 5px}
+.pv-th button{display:block;width:100%;aspect-ratio:1;height:auto;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px var(--line);transition:transform .12s}
+.pv-th button:hover{transform:scale(1.12)}
+.pv-th button.on{box-shadow:0 0 0 2px var(--ink)}
+.pv-th button.on{border-color:#fff}

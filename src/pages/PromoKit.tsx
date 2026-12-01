@@ -332,6 +332,7 @@ export function PromoKit({ canManage, pack, setPack }: {
 
   const introSel = p ? inPack(`intro:${p.key}`) : undefined
   const withContact = !!(introSel && introSel.kind === 'intro' && introSel.withContact)
+  const showContact = !!(p && p.kind === 'person' && isAdmin && priv && (priv.phone || priv.email || priv.birth))
 
   return (
     <div className="pk-wrap">
@@ -349,42 +350,47 @@ export function PromoKit({ canManage, pack, setPack }: {
 
       {p && (
         <>
-          <div className="pk-hero">
+          <div className={`pk-hero${showContact ? '' : ' nc'}`}>
             <div className="pk-av">{p.name.slice(0, 1)}</div>
             <div className="pk-hero-t">
               <h2>{p.name}</h2>
               {p.role && <div className="pk-role">{p.role}</div>}
-              {p.genre && <span className="pk-tg">세부장르 {p.genre}</span>}
-              {p.kind === 'person' && isAdmin && priv && (
-                <div className="pk-priv">
-                  {[priv.phone, priv.email, priv.birth && `생년월일 ${priv.birth}`].filter(Boolean).join(' · ')}
-                  <span> · 관리자에게만 보입니다</span>
-                </div>
-              )}
+              {p.genre && <span className="pk-tg">{p.genre}</span>}
             </div>
-            {canManage && (
-              <div className="pk-hero-m">
-                <button className="pk-more" aria-label="프로필 메뉴" onClick={() => setMenu(!menu)}>⋯</button>
-                {menu && (
-                  <div className="pk-pop" role="menu">
-                    <button onClick={() => setEditProf(p)}>수정</button>
-                    {isAdmin && <button className="del" onClick={() => delProfile(p)}>삭제</button>}
+            <div className="pk-hero-a">
+              <div className="pk-hero-r">
+                {p.kind === 'person' && (
+                  <label className="pk-sw" title="이 사람의 소개(이름·직함·장르)를 인쇄물에 넣습니다">
+                    <input type="checkbox" checked={!!introSel} onChange={() => toggle(introItem(p, priv, false))} />
+                    <i aria-hidden="true" />
+                    <span>소개 포함</span>
+                  </label>
+                )}
+                {canManage && (
+                  <div className="pk-hero-m">
+                    <button className="pk-more" aria-label="프로필 메뉴" onClick={() => setMenu(!menu)}>⋯</button>
+                    {menu && (
+                      <div className="pk-pop" role="menu">
+                        <button onClick={() => setEditProf(p)}>수정</button>
+                        {isAdmin && <button className="del" onClick={() => delProfile(p)}>삭제</button>}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-            {p.kind === 'person' && (
-              <div className="pk-hero-a">
-                <label className={`pk-pick${introSel ? ' on' : ''}`}>
-                  <input type="checkbox" checked={!!introSel} onChange={() => toggle(introItem(p, priv, false))} />
-                  <span>소개 포함</span>
+              {p.kind === 'person' && isAdmin && introSel && (
+                <label className="pk-sub">
+                  <input type="checkbox" checked={withContact} onChange={() => upsert(introItem(p, priv, !withContact))} />
+                  <span>연락처도 포함</span>
                 </label>
-                {isAdmin && introSel && (
-                  <label className="pk-pick sub">
-                    <input type="checkbox" checked={withContact} onChange={() => upsert(introItem(p, priv, !withContact))} />
-                    <span>연락처 포함</span>
-                  </label>
-                )}
+              )}
+            </div>
+            {showContact && priv && (
+              <div className="pk-contact">
+                {priv.phone && <span className="it"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>{priv.phone}</span>}
+                {priv.email && <span className="it"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>{priv.email}</span>}
+                {priv.birth && <span className="it"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 10h18M8 2v4M16 2v4" /></svg>{priv.birth}</span>}
+                <span className="lk"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>관리자에게만 보임</span>
               </div>
             )}
           </div>

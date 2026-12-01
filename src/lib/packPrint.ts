@@ -163,7 +163,10 @@ function css(o: PrintOpts, today: string): string {
   table.f{width:100%;border-collapse:collapse}
   table.f th{width:24%;background:${soft};color:${ac2};font-weight:700;text-align:left;padding:1.6mm 3mm;border:.5pt solid ${line};font-size:.9em;vertical-align:top}
   table.f td{padding:1.6mm 3mm;border:.5pt solid ${line};vertical-align:top}
-  .fr{margin:0 0 3mm;break-inside:avoid;page-break-inside:avoid}
+  .fr{margin:0 0 4mm}
+  .fr table.f{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}
+  .frp{margin-top:2mm}
+  table.f tr.sp{break-inside:auto;page-break-inside:auto}
   .fr .no{display:inline-block;background:${ac};color:#fff;font-size:.78em;font-weight:700;padding:0 2.4mm;border-radius:2px 2px 0 0;line-height:1.55}
   .fr table.f th{width:19%}
   table.f tr{break-inside:avoid;page-break-inside:avoid}
@@ -347,16 +350,16 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     const grouped = secs.filter((sc) => sc.section !== 'work')
     // 작품은 작품마다 따로 표(필드 목록)로 보여준다
     works.forEach((sc) => {
-      body += `<div class="sec"><h2>${esc(secDef(sc.section).t)}</h2>${sc.blocks.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}${thumbs(b.title ?? b.head) ? `<tr><th>사진</th><td>${thumbs(b.title ?? b.head)}</td></tr>` : ''}</tbody></table></div>`).join('')}</div>`
+      body += `<div class="sec"><h2>${esc(secDef(sc.section).t)}</h2>${sc.blocks.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}</tbody></table>${thumbs(b.title ?? b.head) ? `<div class="frp">${thumbs(b.title ?? b.head)}</div>` : ''}</div>`).join('')}</div>`
     })
     if (grouped.length) {
-      const per = (b: (typeof secs)[number]['blocks'][number]) => thumbs(b.title ?? b.head) ? 4 : 10
+      const per = (b: (typeof secs)[number]['blocks'][number]) => thumbs(b.title ?? b.head) ? 1 : 10
       const rowsHtml = grouped.flatMap((sc) => {
         const label = secDef(sc.section).t
         const chunks: (typeof sc.blocks)[] = []
         for (let i = 0; i < sc.blocks.length;) { const n = per(sc.blocks[i]); chunks.push(sc.blocks.slice(i, i + n)); i += n }
         let no = 0
-        return chunks.map((ch, ci) => `<tr><th>${esc(label)}${ci ? '<small>(계속)</small>' : `<small>${sc.blocks.length}건</small>`}</th><td class="nl">${ch.map((b) => {
+        return chunks.map((ch, ci) => `<tr${ch.some((b) => thumbs(b.title ?? b.head)) ? ' class="sp"' : ''}><th>${esc(label)}${ci ? '<small>(계속)</small>' : `<small>${sc.blocks.length}건</small>`}</th><td class="nl">${ch.map((b) => {
           no++
           const sub = [b.year, b.meta].filter(Boolean).join(', ')
           return `<div class="it"><span class="no">${no}.</span><span class="tx">${esc(b.title ?? b.head)}${sub ? `<span class="m">(${esc(sub)})</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${thumbs(b.title ?? b.head)}</span></div>`

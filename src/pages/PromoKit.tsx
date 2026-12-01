@@ -342,26 +342,26 @@ export function PromoKit({ canManage, pack, setPack }: {
   const allKeys = ['text', ...secKeys, ...(groups.length ? groups.map(gKey) : ['files'])]
   const allOpen = allKeys.every(isOpen)
   const setAllOpen = (v: boolean) => setOpenSec(Object.fromEntries(allKeys.map((k) => [k, v])))
-  // 프로필 전체 선택: 소개 + 홍보글 + 모든 이력(첨부 파일 포함). 자료 파일 칸은 따로 고른다.
+  // 프로필 전체 선택: 소개 + 홍보글 + 모든 이력(첨부 포함) + 자료 파일
   const secRowsOf = (sk: string) => recs.filter((r) => r.profile_key === p?.key && r.section === sk)
   const textSelN = texts.filter((t) => inPack(`text:${t.id}`)).length
-  const everything = !!p && (p.kind !== 'person' || !!inPack(`intro:${p.key}`)) && textSelN === texts.length &&
+  const everything = !!p && (p.kind !== 'person' || !!inPack(`intro:${p.key}`)) && textSelN === texts.length && looseFiles.every((d) => !!inPack(`doc:${d.id}`)) &&
     secKeys.every((sk) => { const rows = secRowsOf(sk); const it = inPack(`sec:${p.key}:${sk}`); return !rows.length || (it?.kind === 'sec' && it.rowIds.length === rows.length) })
-  const anySelected = !!p && (textSelN > 0 || !!inPack(`intro:${p.key}`) || secKeys.some((sk) => !!inPack(`sec:${p.key}:${sk}`)))
+  const anySelected = !!p && (looseFiles.some((d) => !!inPack(`doc:${d.id}`)) || textSelN > 0 || !!inPack(`intro:${p.key}`) || secKeys.some((sk) => !!inPack(`sec:${p.key}:${sk}`)))
   function toggleEverything() {
     if (!p) return
     const secs = secKeys.map((sk) => [sk, secRowsOf(sk)] as const).filter(([, r]) => r.length)
     const files = secs.flatMap(([, r]) => r.flatMap(recFiles))
     if (everything) {
       const drop = new Set([`intro:${p.key}`, ...texts.map((t) => `text:${t.id}`), ...secKeys.map((sk) => `sec:${p.key}:${sk}`)])
-      setPack(dropFiles(pack.filter((x) => !drop.has(x.key)), files))
+      setPack(dropFiles(pack.filter((x) => !drop.has(x.key)), [...files, ...looseFiles]))
       return
     }
     let next = pack
     if (p.kind === 'person' && !inPack(`intro:${p.key}`)) next = putItem(next, introItem(p, priv, false))
     for (const t of texts) if (!next.some((x) => x.key === `text:${t.id}`)) next = [...next, textItem(p, t)]
     for (const [sk, rows] of secs) next = putItem(next, secItem(p, sk, rows))
-    setPack(addFiles(next, files))
+    setPack(addFiles(next, [...files, ...looseFiles]))
   }
   function toggleTexts() {
     if (!p) return
@@ -437,7 +437,7 @@ export function PromoKit({ canManage, pack, setPack }: {
           <div className="pk-tools">
             <button className="pk-tb" onClick={toggleEverything} disabled={!p}>{everything ? '전체 선택 해제' : '전체 선택'}</button>
             <button className="pk-tb" onClick={() => setAllOpen(!allOpen)}>{allOpen ? '모두 접기' : '모두 펼치기'}</button>
-            <span className="pk-tn">{anySelected ? '소개·홍보글·이력(첨부 포함)을 한 번에 고릅니다' : '소개·홍보글·이력을 한 번에 고를 수 있어요'}</span>
+            <span className="pk-tn">{anySelected ? '소개·홍보글·이력·자료 파일을 모두 고릅니다' : '소개·홍보글·이력·자료 파일을 한 번에 고를 수 있어요'}</span>
           </div>
 
           {(texts.length > 0 || canManage) && p.kind === 'person' && (

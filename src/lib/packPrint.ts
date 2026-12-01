@@ -114,6 +114,9 @@ function css(o: PrintOpts, today: string): string {
   .r .y{flex:none;min-width:3.7em;color:${ac};font-weight:700;font-variant-numeric:tabular-nums}
   .r .t b{font-weight:600}
   .r .t .m,.item .m{margin-left:2mm}
+  .wk{break-inside:avoid;page-break-inside:avoid}
+  .bimg{display:flex;flex-wrap:wrap;gap:2mm;margin:1.4mm 0 1.6mm}
+  .bimg img{height:${o.cols === 1 ? 70 : o.cols === 2 ? 44 : 30}mm;width:auto;max-width:100%;object-fit:contain;background:${soft};border:.4pt solid ${line}}
   .gal{margin:2mm 0 0}
   .grow{display:flex;gap:3mm;margin-bottom:3.5mm;break-inside:avoid;page-break-inside:avoid}
   .gal figure{flex:1 1 0;min-width:0}
@@ -227,31 +230,34 @@ function css(o: PrintOpts, today: string): string {
 }
 
 type Sec = Extract<PackItem, { kind: 'sec' }>
-function secRows(it: Sec, o: PrintOpts): string {
+const nrm = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () => ''): string {
   const rows = it.blocks
-  const line = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}</span></div>`
+  const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
+  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}</span></div>`
+  const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>
-      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</td><td class="m">${esc(b.meta ?? '')}</td></tr>`).join('')}</tbody></table>`
+      `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</td><td class="m">${esc(b.meta ?? '')}</td></tr>`).join('')}</tbody></table>`
   }
   if (o.template === 'fields') {
-    return rows.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}</tbody></table></div>`).join('')
+    return rows.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}${T(b) ? `<tr><th>사진</th><td>${T(b)}</td></tr>` : ''}</tbody></table></div>`).join('')
   }
   if (o.template === 'card') {
-    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
+    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
   }
   if (o.template === 'timeline') {
-    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</div></div>`).join('')
+    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</div></div>`).join('')
   }
   if (o.template === 'profile') {
-    if (rows.length > 4 && rows.length <= 28) {
+    if (rows.length > 4 && rows.length <= 28 && !rows.some((b) => T(b))) {
       const half = Math.ceil(rows.length / 2)
       return `<div class="cols"><div>${rows.slice(0, half).map(line).join('')}</div><div>${rows.slice(half).map(line).join('')}</div></div>`
     }
     return rows.map(line).join('')
   }
   if (rows.some((b) => b.body)) {
-    return rows.map((b) => `<div class="item"><b>${esc(b.title ?? b.head)}</b> <span class="m">${esc([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}</div>`).join('')
+    return rows.map((b) => `<div class="item"><b>${esc(b.title ?? b.head)}</b> <span class="m">${esc([b.year, b.meta].filter(Boolean).join(' · '))}</span>${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div>`).join('')
   }
   return rows.map(line).join('')
 }
@@ -263,7 +269,17 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   const texts = items.filter((i) => i.kind === 'text') as Extract<PackItem, { kind: 'text' }>[]
   const secs = items.filter((i) => i.kind === 'sec') as Sec[]
   const docs = items.filter((i) => i.kind === 'doc') as Extract<PackItem, { kind: 'doc' }>[]
-  const imgs = docs.filter((d) => urls[d.key])
+  const imgsAll = docs.filter((d) => urls[d.key])
+  // 이력 항목과 같은 이름의 폴더에서 온 사진은 그 항목 아래에 붙여 인쇄하고, 따로 모은 사진면에서는 뺀다 (사진 대지·도록 제외)
+  const bind = o.template !== 'sheet' && o.template !== 'catalog'
+  const titleSet = new Set(secs.flatMap((s) => s.blocks.map((b) => nrm(b.title ?? b.head))))
+  const owned = (d: (typeof docs)[number]) => bind && !!d.folder && titleSet.has(nrm(d.folder))
+  const imgs = imgsAll.filter((d) => !owned(d))
+  const thumbs = (title: string) => {
+    if (!bind) return ''
+    const list = imgsAll.filter((d) => d.folder && nrm(d.folder) === nrm(title))
+    return list.length ? `<div class="bimg">${list.map((d) => `<img src="${urls[d.key]}" alt="${esc(d.title)}">`).join('')}</div>` : ''
+  }
   const bodies = docs.filter((d) => d.body)
   const fig = (d: (typeof docs)[number]) => `<figure><div class="im"><img src="${urls[d.key]}" alt=""></div><figcaption>${esc(d.title)}</figcaption></figure>`
   const chunk = <T,>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
@@ -275,7 +291,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   const contact = introLines.filter((l) => ['휴대전화', '메일', '생년월일'].includes(l[0])).map((l) => `${l[0]} ${l[1]}`).join(' · ')
   const shortT = (t: string) => t.replace(/^.*홍보글 · /, '')
   const sub = o.subtitle ? `<div class="doc-s">${esc(o.subtitle)}</div>` : '<div class="doc-s"></div>'
-  const secBlocks = (numbered = false) => secs.map((s, i) => `<div class="sec${numbered ? '' : ''}"><h2>${numbered ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${esc(s.title)}<small>${s.blocks.length}</small></h2>${secRows(s, o)}</div>`).join('')
+  const secBlocks = (numbered = false) => secs.map((s, i) => `<div class="sec${numbered ? '' : ''}"><h2>${numbered ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${esc(s.title)}<small>${s.blocks.length}</small></h2>${secRows(s, o, thumbs)}</div>`).join('')
   const bodyBlocks = bodies.map((d) => `<div class="sec"><h2>${esc(d.title)}</h2><p>${para(d.body ?? '')}</p></div>`).join('')
   let body = ''
 

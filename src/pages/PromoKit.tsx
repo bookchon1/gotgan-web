@@ -128,7 +128,7 @@ export function PromoKit({ canManage, pack, setPack }: {
   const toItem = (d: FileRow) => {
     const l = labels.get(d.id)
     const ext = (d.file_name ?? '').match(/\.[^.]+$/)?.[0] ?? ''
-    return docItem({ id: d.id, title: l ?? d.title, file_path: d.file_path, file_name: l ? `${l}${ext}` : d.file_name, body: null })
+    return docItem({ id: d.id, title: l ?? d.title, file_path: d.file_path, file_name: l ? `${l}${ext}` : d.file_name, body: null }, folders.find((f) => f.id === d.folder_id)?.name)
   }
   const extOf = (d: FileRow) => (d.file_name ?? '').match(/\.[^.]+$/)?.[0] ?? ''
   const tidy = filesBy.mine.filter((d) => { const l = labels.get(d.id); return !!l && (d.title !== l || d.file_name !== `${l}${extOf(d)}`) })
@@ -454,12 +454,12 @@ export function PromoKit({ canManage, pack, setPack }: {
                           <div className="pk-rt">
                             <div>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title}
                               {(recFiles(r).length > 0 || canManage) && (
-                                <button className="pk-clip" onClick={() => setOpenFiles({ ...openFiles, [r.id]: !openFiles[r.id] })} title="첨부파일">📎 {recFiles(r).length || '＋'}</button>
+                                <button className="pk-clip" onClick={() => setOpenFiles({ ...openFiles, [r.id]: !(openFiles[r.id] ?? (def.k === 'work' && recFiles(r).length > 0)) })} title="첨부파일">📎 {recFiles(r).length || '＋'}</button>
                               )}
                             </div>
                             {meta && <div className="pk-meta">{meta}</div>}
                             {def.k === 'work' && r.detail && <div className="pk-det">{r.detail}</div>}
-                            {openFiles[r.id] && fileList(recFiles(r), [r.title])}
+                            {(openFiles[r.id] ?? (def.k === 'work' && recFiles(r).length > 0)) && fileList(recFiles(r), [r.title])}
                           </div>
                           {canManage && (
                             <span className="pk-ra">

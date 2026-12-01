@@ -71,7 +71,7 @@ export function recBlock(sec: string, r: PromoRecord): PackBlock {
 
 // ── 선택 항목 ──
 export type PackItem =
-  | { key: string; kind: 'doc'; id: string; title: string; file_path: string | null; file_name: string | null; body: string | null }
+  | { key: string; kind: 'doc'; id: string; title: string; file_path: string | null; file_name: string | null; body: string | null; /** 들어 있는 폴더 이름 (이력 항목과 짝지을 때 사용) */ folder?: string | null }
   | { key: string; kind: 'text'; id: string; title: string; text: string }
   | { key: string; kind: 'sec'; profile: string; section: string; title: string; rowIds: string[]; blocks: PackBlock[] }
   | { key: string; kind: 'intro'; profile: string; title: string; text: string; withContact: boolean }
@@ -113,8 +113,8 @@ export function secItem(p: PromoProfile | undefined, section: string, rows: Prom
     title: `${p?.name ?? ''} ${secDef(section).t}`.trim(), rowIds: rows.map((r) => r.id), blocks: rows.map((r) => recBlock(section, r)),
   }
 }
-export function docItem(d: { id: string; title: string; file_path: string | null; file_name: string | null; body: string | null }): PackItem {
-  return { key: `doc:${d.id}`, kind: 'doc', id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: d.body }
+export function docItem(d: { id: string; title: string; file_path: string | null; file_name: string | null; body: string | null }, folder?: string | null): PackItem {
+  return { key: `doc:${d.id}`, kind: 'doc', id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: d.body, folder: folder ?? null }
 }
 
 /** 저장해 둔 구성을 지금 데이터로 다시 불러오기 */
@@ -124,8 +124,12 @@ export async function resolveRefs(refs: PackRef[], isAdmin: boolean): Promise<Pa
   const out: PackItem[] = []
   for (const r of refs) {
     if (r.kind === 'doc') {
-      const { data } = await supabase.from('documents').select('id,title,file_path,file_name,body').eq('id', r.id).maybeSingle()
-      if (data) out.push(docItem(data as never))
+      const { data } = await supabase.from('documents').select('id,title,file_path,file_name,body,folder_id').eq('id', r.id).maybeSingle()
+      if (data) {
+        const fid = (data as { folder_id: string | null }).folder_id
+        const fname = fid ? ((await supabase.from('document_folders').select('name').eq('id', fid).maybeSingle()).data as { name: string } | null)?.name : null
+        out.push(docItem(data as never, fname))
+      }
     } else if (r.kind === 'text') {
       const { data } = await supabase.from('promo_texts').select('*').eq('id', r.id).maybeSingle()
       if (data) out.push(textItem(pf((data as PromoText).profile_key), data as PromoText))

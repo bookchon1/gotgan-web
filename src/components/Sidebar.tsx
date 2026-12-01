@@ -118,7 +118,7 @@ export default function Sidebar({
   useEffect(() => {
     const p = loc.pathname
     const inTasks =
-      p.startsWith('/tasks') || p.startsWith('/docs') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting'].includes(p)
+      p.startsWith('/tasks') || p.startsWith('/docs') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting', '/outreach'].includes(p)
     setTasksOpen(inTasks)
     setOpenArea(areaOfPath(p))
   }, [loc.pathname])
@@ -133,7 +133,7 @@ export default function Sidebar({
   }
 
   const tasksActive = loc.pathname.startsWith('/tasks') || loc.pathname.startsWith('/docs') || loc.pathname.startsWith('/ops') ||
-    ['/hr', '/labor', '/accounting'].includes(loc.pathname)
+    ['/hr', '/labor', '/accounting', '/outreach'].includes(loc.pathname)
 
   async function onLogout() {
     await signOut()

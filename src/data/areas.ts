@@ -70,6 +70,7 @@ export const AREAS: Area[] = [
     views: [
       { k: 'ops-promotion', t: '홍보현황' },
       { k: 'docs', t: '부서자료' },
+      { k: 'outreach', t: '대외홍보' },
       { k: 'tasks', t: '업무현황' },
     ],
   },

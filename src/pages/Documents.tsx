@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { AREAS } from '../data/areas'
 import { PageHead } from '../components/PageHead'
 import { ErrorBanner, LoadingRow, EmptyRow } from '../components/States'
@@ -9,7 +9,6 @@ import { mmdd } from '../lib/format'
 import { useAuth } from '../lib/auth'
 import { unzipSync } from 'fflate'
 import { PackBar } from '../components/PackBar'
-import { PromoKit } from './PromoKit'
 import { docItem, type PackItem } from '../lib/promo'
 import type { GotganDocument, Employee, DocumentFolder } from '../types/db'
 
@@ -88,30 +87,18 @@ export default function Documents() {
   return <DocsShell key={area} area={area} label={areaInfo.label} />
 }
 
-/** 부서자료 껍데기: 꾸러미(고른 항목)는 프로필·파일 화면이 함께 쓴다 */
+/** 부서자료 껍데기: 고른 항목(꾸러미)을 아래 막대에서 인쇄·메일·zip 으로 내보낸다 */
 function DocsShell({ area, label }: { area: string; label: string }) {
   const { me } = useAuth()
   const canManage = me?.role === 'admin' || (!!me?.dept_key && me.dept_key === area)
-  const hasKit = area === 'promotion'
-  const [tab, setTab] = useState<'kit' | 'files'>(hasKit ? 'kit' : 'files')
   const [pack, setPack] = useState<PackItem[]>([])
-  const tabs: ReactNode = hasKit ? (
-    <div className="pk-top" role="tablist">
-      <button role="tab" aria-selected={tab === 'kit'} className={tab === 'kit' ? 'on' : ''} onClick={() => setTab('kit')}>프로필·홍보글·이력</button>
-      <button role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'on' : ''} onClick={() => setTab('files')}>파일</button>
-    </div>
+  // 홍보의 프로필·홍보글·이력은 「대외홍보」 메뉴로 옮겼다는 안내
+  const tabs: ReactNode = area === 'promotion' ? (
+    <div className="pk-note-link">프로필·홍보글·이력은 왼쪽 메뉴 <Link to="/outreach">홍보 › 대외홍보</Link>에서 볼 수 있습니다.</div>
   ) : null
   return (
     <>
-      {hasKit && tab === 'kit' ? (
-        <div className="page on">
-          <PageHead eyebrow="DEPARTMENT FILES" title={`${label} 부서자료`} />
-          {tabs}
-          <PromoKit canManage={canManage} pack={pack} setPack={setPack} />
-        </div>
-      ) : (
-        <DeptDocs area={area} label={label} tabs={tabs} pack={pack} setPack={setPack} />
-      )}
+      <DeptDocs area={area} label={label} tabs={tabs} pack={pack} setPack={setPack} />
       <PackBar deptKey={area} items={pack} setItems={setPack} canSave={canManage} />
     </>
   )

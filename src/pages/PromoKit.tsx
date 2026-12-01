@@ -350,7 +350,7 @@ export function PromoKit({ canManage, pack, setPack }: {
           )}
 
           {secKeys.length === 0 && (
-            <div className="pk-card pk-note">{p.name}의 사진·파일은 위 <b>파일</b> 탭에서 올리면 여기에도 나타납니다.</div>
+            <div className="pk-card pk-note">{p.name}의 사진·파일은 위 자료 파일 칸에서 올리거나, 부서자료의 <b>파일</b>에서 올리면 여기에도 나타납니다.</div>
           )}
 
           {secKeys.map((sk) => {

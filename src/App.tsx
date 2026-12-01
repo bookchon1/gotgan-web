@@ -24,6 +24,7 @@ import Labor from './pages/labor/Labor'
 import Approvals from './pages/Approvals'
 import Calendar from './pages/Calendar'
 import Documents from './pages/Documents'
+import Outreach from './pages/Outreach'
 import MyPage from './pages/MyPage'
 import Partners from './pages/Partners'
 import Users from './pages/admin/Users'
@@ -136,6 +137,7 @@ export default function App() {
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/docs/:area" element={<Documents />} />
         <Route path="/documents" element={<DocsHome />} />
+        <Route path="/outreach" element={<Outreach />} />
         <Route path="/me" element={<MyPage />} />
         <Route
           path="/partners"

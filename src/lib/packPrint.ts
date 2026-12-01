@@ -1,7 +1,7 @@
 // 꾸러미 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
 import { signed, isImage, type PackItem } from './promo'
 
-export type PrintTemplate = 'profile' | 'fields' | 'table' | 'card' | 'brochure' | 'catalog'
+export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
 export interface PrintOpts {
   template: PrintTemplate
   landscape: boolean
@@ -21,13 +21,17 @@ export const FONTS: { k: FontKey; t: string; stack: string; gf: string }[] = [
   { k: 'nanummyeongjo', t: '나눔명조', stack: '"Nanum Myeongjo","Batang",serif', gf: 'Nanum+Myeongjo:wght@400;700;800' },
   { k: 'gowun', t: '고운바탕', stack: '"Gowun Batang","Batang",serif', gf: 'Gowun+Batang:wght@400;700' },
 ]
-export const TEMPLATES: { k: PrintTemplate; t: string; d: string }[] = [
-  { k: 'profile', t: '프로필 한 장', d: '이름·소개·이력을 A4 한 장에 요약. 강사·위원 소개용' },
-  { k: 'fields', t: '필드 목록형', d: '항목마다 연도·명칭·기관·장소를 라벨/값 칸으로. 이력서·신청서 서식 느낌' },
-  { k: 'table', t: '제출용 표', d: '연도·내용·비고 표(머리글 반복). 공공기관·입찰 서류 첨부' },
-  { k: 'card', t: '카드형', d: '이력 하나를 작은 카드로 나란히. 보기 편한 요약 자료' },
-  { k: 'brochure', t: '소개서', d: '표지 + 번호 매긴 항목 구성. 표지 다음 장부터 쪽 번호 1. 외부 발송·미팅용' },
-  { k: 'catalog', t: '도록', d: '표지 + 사진을 크게, 설명은 캡션으로. 표지 다음 장부터 쪽 번호. 작품·행사 자료' },
+export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] = [
+  { g: '소개 자료', k: 'profile', t: '프로필 요약본', d: 'A4 한 장. 이름·소개·주요 이력을 요약' },
+  { g: '소개 자료', k: 'brochure', t: '인물 소개서 (표지형)', d: '전면 표지 + 번호 붙은 항목 구성. 표지 다음 장부터 쪽 번호' },
+  { g: '소개 자료', k: 'card', t: '카드형 요약 자료', d: '이력 하나하나를 카드로 나란히 배치' },
+  { g: '소개 자료', k: 'press', t: '보도자료', d: '보도자료 헤더·제목·본문·문의처 서식' },
+  { g: '제출 서류', k: 'table', t: '경력·실적 증명표', d: '연도·내용·비고 표. 쪽이 넘어가면 머리글 반복' },
+  { g: '제출 서류', k: 'fields', t: '이력서 서식 (라벨·값)', d: '인적사항과 항목별 연도·명칭·기관을 칸으로 구분' },
+  { g: '제출 서류', k: 'timeline', t: '경력기술서 (연혁형)', d: '연도별 세로 타임라인' },
+  { g: '제출 서류', k: 'bio', t: '약력서 (텍스트형)', d: '도록·행사 책자에 싣는 간결한 약력' },
+  { g: '사진·도록', k: 'catalog', t: '작품 도록 (표지형)', d: '표지 + 사진을 크게, 설명은 캡션으로' },
+  { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
 export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', color: true, cols: 2, showDate: true, subtitle: '' }
 /** 꾸러미 내용에 맞는 양식을 먼저 골라 준다 */
@@ -157,6 +161,45 @@ function css(o: PrintOpts, today: string): string {
   .card .tt{font-weight:700;line-height:1.38;margin-top:.4mm}
   .card .m{margin-top:.8mm}
   .card p{margin-top:1.4mm;font-size:.88em;color:#444;line-height:1.5}` : ''}
+
+  ${o.template === 'timeline' ? `
+  .doc-t{font-size:1.9em;font-weight:800;color:${ac2};border-top:3.2pt solid ${ac};padding-top:4mm;margin-bottom:1.5mm}
+  .doc-s{color:#555;margin-bottom:5mm}
+  .tl-row{display:flex;break-inside:avoid;page-break-inside:avoid}
+  .tl-y{flex:none;width:17mm;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
+  .tl-c{flex:1;border-left:1.2pt solid ${line};padding:0 0 2.8mm 5mm;position:relative}
+  .tl-c::before{content:"";position:absolute;left:-3.6pt;top:.62em;width:6pt;height:6pt;border-radius:50%;background:${ac}}
+  .tl-c b{font-weight:600}` : ''}
+  ${o.template === 'bio' ? `
+  .bio-h{text-align:center;margin:2mm 0 9mm}
+  .bio-h .nm{font-size:2em;font-weight:800;letter-spacing:.32em;color:${ac2}}
+  .bio-h .sub{margin-top:2.5mm;color:#444}
+  .bio-h .bar{width:14mm;height:2pt;background:${ac};margin:4.5mm auto 0}
+  .sec h2{text-align:center;font-size:1.02em;letter-spacing:.35em;color:${ac2};border:0;margin-bottom:3mm}
+  .sec h2::before{display:none}
+  .sec h2 small{display:none}
+  .r{line-height:1.75;padding:.3mm 0}
+  .r .y{color:${ac2};min-width:3.4em}` : ''}
+  ${o.template === 'press' ? `
+  .pr-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2.2pt solid #111;padding-bottom:2.2mm}
+  .pr-top b{font-size:1.5em;letter-spacing:.55em;font-weight:800}
+  .pr-top span{color:#444;font-size:.88em}
+  .pr-t{font-size:2.05em;font-weight:800;line-height:1.3;margin:8mm 0 2.5mm;color:${ac2}}
+  .pr-s{border-left:3pt solid ${ac};padding:.5mm 0 .5mm 3.5mm;color:#333;font-size:1.06em;margin-bottom:6.5mm}
+  .pr-b p{margin:0 0 3.2mm;text-align:justify}
+  .pr-box{border:.7pt solid #8a8a8a;background:${soft};padding:3mm 4.5mm;margin-top:7mm;font-size:.92em;line-height:1.75;break-inside:avoid}
+  .pr-box b{margin-right:3mm}` : ''}
+  ${o.template === 'sheet' ? `
+  .doc-t{text-align:center;font-size:1.75em;font-weight:800;letter-spacing:.4em;margin:1mm 0 2mm}
+  .doc-s{text-align:center;color:#444;margin-bottom:5mm;min-height:1.2em}
+  table.ps{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.ps td{border:.7pt solid #444;padding:2mm;vertical-align:top}
+  table.ps tr{break-inside:avoid;page-break-inside:avoid}
+  table.ps .im{height:${gh}mm;display:flex;align-items:center;justify-content:center;background:#fafafa}
+  table.ps .im img{max-width:100%;max-height:100%;object-fit:contain}
+  table.ps .cap{margin-top:1.6mm;font-size:.88em;border-top:.5pt solid #999;padding-top:1.3mm;line-height:1.4}
+  table.ps .cap b{margin-right:2mm}
+  .foot{margin-top:7mm;text-align:right;color:#222;line-height:1.9}` : ''}
   ${o.template === 'brochure' || o.template === 'catalog' ? `
   .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? 22 : 32}mm 20mm 22mm;display:flex;flex-direction:column;position:relative;overflow:hidden}
   .cover::after{content:"";position:absolute;right:-${pw * 0.12}mm;bottom:-${pw * 0.12}mm;width:${pw * 0.62}mm;height:${pw * 0.62}mm;border-radius:50%;background:rgba(255,255,255,.07)}
@@ -190,6 +233,9 @@ function secRows(it: Sec, o: PrintOpts): string {
   }
   if (o.template === 'card') {
     return `<div class="cards">${rows.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}</div></div>`).join('')}</div>`
+  }
+  if (o.template === 'timeline') {
+    return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</div></div>`).join('')
   }
   if (o.template === 'profile') {
     if (rows.length > 4 && rows.length <= 28) {
@@ -255,6 +301,33 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     texts.forEach((t, i) => { body += i === 0 ? `<div class="lead"><p>${para(t.text)}</p></div>` : `<div class="txt"><h3>${esc(shortT(t.title))}</h3><p>${para(t.text)}</p></div>` })
     body += secBlocks() + bodyBlocks
     if (imgs.length) body += `<div class="sec"><h2>사진·자료</h2>${gallery(imgs)}</div>`
+  } else if (o.template === 'timeline') {
+    body += `<h1 class="doc-t">${esc(nameLine || title)}</h1>${o.subtitle || roleLine ? `<div class="doc-s">${esc([roleLine, o.subtitle].filter(Boolean).join(' · '))}</div>` : sub}`
+    texts.forEach((t, i) => { body += i === 0 ? `<div class="lead"><p>${para(t.text)}</p></div>` : `<div class="txt"><h3>${esc(shortT(t.title))}</h3><p>${para(t.text)}</p></div>` })
+    body += secBlocks() + bodyBlocks
+    if (imgs.length) body += `<div class="sec"><h2>사진·자료</h2>${gallery(imgs)}</div>`
+  } else if (o.template === 'bio') {
+    body += `<div class="bio-h"><div class="nm">${esc(nameLine || title)}</div>${roleLine || o.subtitle ? `<div class="sub">${esc([roleLine, o.subtitle].filter(Boolean).join(' · '))}</div>` : ''}<div class="bar"></div></div>`
+    texts.forEach((t) => { body += `<div class="txt" style="text-align:justify"><p>${para(t.text)}</p></div>` })
+    body += secBlocks() + bodyBlocks
+    if (imgs.length) body += `<div class="sec">${gallery(imgs)}</div>`
+  } else if (o.template === 'press') {
+    body += `<div class="pr-top"><b>보 도 자 료</b><span>${o.showDate ? `배포일 ${today} · ` : ''}즉시 배포 가능</span></div><div class="pr-t">${esc(title)}</div>${o.subtitle ? `<div class="pr-s">${esc(o.subtitle)}</div>` : ''}`
+    body += `<div class="pr-b">${texts.map((t) => `<p>${para(t.text)}</p>`).join('')}</div>`
+    if (intro) body += `<div class="sec"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2><p>${para(intro.text)}</p></div>`
+    body += secBlocks() + bodyBlocks
+    if (imgs.length) body += `<div class="sec"><h2>사진</h2>${gallery(imgs)}</div>`
+    body += `<div class="pr-box"><b>문의</b>${ORG}${contact ? `<br><b>연락처</b>${esc(contact)}` : ''}</div>`
+  } else if (o.template === 'sheet') {
+    body += `<h1 class="doc-t">사진 대지</h1>${sub}`
+    if (imgs.length) {
+      const cells = imgs.map((d, i) => `<td><div class="im"><img src="${urls[d.key]}" alt=""></div><div class="cap"><b>사진 ${String(i + 1).padStart(2, '0')}</b>${/^사진\s*\d+$/.test(d.title.trim()) ? '' : esc(d.title)}</div></td>`)
+      while (cells.length % o.cols) cells.push('<td></td>')
+      const trs: string[] = []
+      for (let i = 0; i < cells.length; i += o.cols) trs.push(`<tr>${cells.slice(i, i + o.cols).join('')}</tr>`)
+      body += `<table class="ps"><tbody>${trs.join('')}</tbody></table>`
+    } else body += '<p class="meta">꾸러미에 담은 사진이 없습니다.</p>'
+    body += `<div class="foot">${o.showDate ? `${today}<br>` : ''}<b>${ORG}</b></div>`
   } else {
     // 소개서·도록: 전면 표지 + 본문
     body += `<div class="cover"><div class="k">BOOKCHON</div><div class="bar"></div><h1>${esc(title)}</h1><div class="s">${esc(o.subtitle || nameLine || ORG)}</div><div class="d">${o.showDate ? `${today}<br>` : ''}${ORG}</div></div>`

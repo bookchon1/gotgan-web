@@ -10,8 +10,8 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
   const [links, setLinks] = useState<{ name: string; url: string }[]>([])
   const frame = useRef<HTMLIFrameElement>(null)
   const fontTouched = useRef(false)
-  // 제출용 표는 명조가 어울려서 처음 한 번만 자동으로 바꿔 준다 (직접 글꼴을 고른 뒤에는 건드리지 않음)
-  const setTpl = (k: PrintOpts['template']) => setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' ? 'myeongjo' : 'gothic' }))
+  // 제출용 표·약력서는 명조가 어울려서 처음 한 번만 자동으로 바꿔 준다 (직접 글꼴을 고른 뒤에는 건드리지 않음)
+  const setTpl = (k: PrintOpts['template']) => setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' || k === 'bio' ? 'myeongjo' : 'gothic' }))
   const set = <K extends keyof PrintOpts>(k: K, v: PrintOpts[K]) => setOpts((o) => ({ ...o, [k]: v }))
 
   useEffect(() => {
@@ -42,13 +42,12 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
         <div className="pv-side">
           <div className="pv-hd"><b>미리보기·인쇄</b><button className="pv-x" onClick={onClose} aria-label="닫기">✕</button></div>
           <div className="pv-l">양식</div>
-          <div className="pv-tp">
-            {TEMPLATES.map((t) => (
-              <button key={t.k} className={opts.template === t.k ? 'on' : ''} onClick={() => setTpl(t.k)}>
-                <b>{t.t}</b><small>{t.d}</small>
-              </button>
+          <select className="pv-sel" value={opts.template} onChange={(e) => setTpl(e.target.value as PrintOpts['template'])}>
+            {Array.from(new Set(TEMPLATES.map((t) => t.g))).map((g) => (
+              <optgroup key={g} label={g}>{TEMPLATES.filter((t) => t.g === g).map((t) => <option key={t.k} value={t.k}>{t.t}</option>)}</optgroup>
             ))}
-          </div>
+          </select>
+          <div className="pv-td">{TEMPLATES.find((t) => t.k === opts.template)?.d}</div>
           <div className="pv-l">제목</div>
           <input className="pv-in" value={docTitle} onChange={(e) => setDocTitle(e.target.value)} />
           <div className="pv-l">부제(선택)</div>

@@ -1608,3 +1608,7 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-txt:hover .pk-txt-a.pk-ra{opacity:1}
 .pk-txt-a.pk-ra{flex-direction:row;opacity:0;transition:opacity .15s}
 @media(max-width:760px){.pk-txt-a.pk-ra{opacity:1}}
+.pv-th{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pv-th button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:8px;background:none;padding:6px 0 4px;font-size:11.5px;color:inherit;cursor:pointer}
+.pv-th button i{display:block;width:20px;height:20px;border-radius:50%}
+.pv-th button.on{border-color:#2C6049;box-shadow:0 0 0 1px #2C6049 inset;font-weight:700}

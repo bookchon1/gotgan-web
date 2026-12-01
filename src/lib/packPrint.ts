@@ -1,5 +1,5 @@
 // 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
-import { signed, isImage, type PackItem } from './promo'
+import { signed, isImage, secDef, type PackItem } from './promo'
 
 export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
 export interface PrintOpts {
@@ -8,7 +8,7 @@ export interface PrintOpts {
   /** 본문 글자 크기(px). 제목·표제는 이 값에 비례해 커진다 */
   fs: number
   font: FontKey
-  color: boolean
+  theme: ThemeKey
   cols: 1 | 2 | 3
   showDate: boolean
   subtitle: string
@@ -33,7 +33,20 @@ export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] 
   { g: '사진·도록', k: 'catalog', t: '작품 도록 (표지형)', d: '표지 + 사진을 크게, 설명은 캡션으로' },
   { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
-export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', color: true, cols: 2, showDate: true, subtitle: '' }
+export type ThemeKey = 'green' | 'navy' | 'teal' | 'burgundy' | 'brown' | 'purple' | 'orange' | 'mono'
+// 인쇄 색상: 강조색 / 진한 강조색 / 연한 바탕 / 선
+export const THEMES: { k: ThemeKey; t: string; ac: string; ac2: string; soft: string; line: string }[] = [
+  { k: 'green', t: '초록', ac: '#2C6049', ac2: '#1E4535', soft: '#EEF4F0', line: '#C9D6CE' },
+  { k: 'navy', t: '남색', ac: '#2B4C7E', ac2: '#1B3358', soft: '#EDF1F7', line: '#C5D0E0' },
+  { k: 'teal', t: '청록', ac: '#16717A', ac2: '#0E5057', soft: '#ECF5F6', line: '#BFDCDF' },
+  { k: 'burgundy', t: '자주', ac: '#8A2F3F', ac2: '#62202D', soft: '#F8EEF0', line: '#E3C8CE' },
+  { k: 'brown', t: '갈색', ac: '#7A5230', ac2: '#573719', soft: '#F6F0EA', line: '#DDCDBE' },
+  { k: 'purple', t: '보라', ac: '#5E4694', ac2: '#42306E', soft: '#F1EEF8', line: '#D3CBE6' },
+  { k: 'orange', t: '주황', ac: '#C2571A', ac2: '#8F3F10', soft: '#FBF0E8', line: '#EBCFB9' },
+  { k: 'mono', t: '흑백', ac: '#2b2b2b', ac2: '#111111', soft: '#f2f2f2', line: '#c8c8c8' },
+]
+
+export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', theme: 'green', cols: 2, showDate: true, subtitle: '' }
 /** 선택한 내용에 맞는 양식을 먼저 골라 준다 */
 export function suggestTemplate(items: PackItem[]): PrintTemplate {
   const imgs = items.filter((i) => i.kind === 'doc' && isImage(i.file_name)).length
@@ -66,10 +79,8 @@ const MT = 15, MB = 18, MH = 15 // 용지 여백(mm): 위·아래(쪽 번호 자
 function css(o: PrintOpts, today: string): string {
   const base = o.fs
   const fnt = FONTS.find((x) => x.k === o.font) ?? FONTS[0]
-  const ac = o.color ? '#2C6049' : '#2b2b2b'
-  const ac2 = o.color ? '#1E4535' : '#111'
-  const soft = o.color ? '#EEF4F0' : '#f2f2f2'
-  const line = o.color ? '#C9D6CE' : '#c8c8c8'
+  const th = THEMES.find((x) => x.k === o.theme) ?? THEMES[0]
+  const { ac, ac2, soft, line } = th
   const pw = o.landscape ? 297 : 210
   const phh = o.landscape ? 210 : 297
   const ph = phh - MT - MB
@@ -143,7 +154,15 @@ function css(o: PrintOpts, today: string): string {
   table.f td{padding:1.6mm 3mm;border:.5pt solid ${line};vertical-align:top}
   .fr{margin:0 0 3mm;break-inside:avoid;page-break-inside:avoid}
   .fr .no{display:inline-block;background:${ac};color:#fff;font-size:.78em;font-weight:700;padding:0 2.4mm;border-radius:2px 2px 0 0;line-height:1.55}
-  .fr table.f th{width:19%}` : ''}
+  .fr table.f th{width:19%}
+  table.f tr{break-inside:avoid;page-break-inside:avoid}
+  .nl .it{display:flex;gap:2.2mm;padding:.5mm 0;break-inside:avoid;page-break-inside:avoid}
+  .nl .no{flex:none;min-width:1.7em;color:${ac};font-weight:700;font-variant-numeric:tabular-nums}
+  .nl .tx{min-width:0}
+  .nl .tx .m{margin-left:1mm}
+  .nl .tx .meta{margin-top:.4mm}
+  table.f td.cat-more{color:#888}
+  table.f th small{display:block;font-weight:400;color:#888;margin-top:.8mm}` : ''}
   ${o.template === 'table' ? `
   .doc-t{text-align:center;font-size:1.85em;font-weight:800;letter-spacing:.4em;margin:2mm 0 1mm}
   .doc-s{text-align:center;color:#444;margin-bottom:2mm;min-height:1.2em}
@@ -175,7 +194,7 @@ function css(o: PrintOpts, today: string): string {
   .doc-t{font-size:1.9em;font-weight:800;color:${ac2};border-top:3.2pt solid ${ac};padding-top:4mm;margin-bottom:1.5mm}
   .doc-s{color:#555;margin-bottom:5mm}
   .tl-row{display:flex;break-inside:avoid;page-break-inside:avoid}
-  .tl-y{flex:none;width:17mm;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
+  .tl-y{flex:none;width:25mm;white-space:nowrap;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
   .tl-c{flex:1;border-left:1.2pt solid ${line};padding:0 0 2.8mm 5mm;position:relative}
   .tl-c::before{content:"";position:absolute;left:-3.6pt;top:.62em;width:6pt;height:6pt;border-radius:50%;background:${ac}}
   .tl-c b{font-weight:600}` : ''}
@@ -239,9 +258,6 @@ function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () =
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>
       `<tr><td class="y">${esc(b.year ?? '')}</td><td>${esc(b.title ?? b.head)}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${T(b)}</td><td class="m">${esc(b.meta ?? '')}</td></tr>`).join('')}</tbody></table>`
-  }
-  if (o.template === 'fields') {
-    return rows.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}${T(b) ? `<tr><th>사진</th><td>${T(b)}</td></tr>` : ''}</tbody></table></div>`).join('')
   }
   if (o.template === 'card') {
     return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}${T(b)}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
@@ -309,7 +325,29 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
       body += `<div class="sec"><h2>인적사항</h2><div class="info"><table class="f"><tbody>${introLines.filter((l) => l[1]).map((l) => `<tr><th>${esc(l[0])}</th><td>${esc(l[1])}</td></tr>`).join('')}</tbody></table>${photo ? `<img class="ph" src="${urls[photo.key]}" alt="">` : ''}</div></div>`
     }
     texts.forEach((t) => { body += `<div class="sec"><h2>${esc(shortT(t.title))}</h2><p>${para(t.text)}</p></div>` })
-    body += secBlocks() + bodyBlocks
+    // 같은 분류는 한 칸에 1. 2. 3. 으로 묶는다 (이력서 서식). 항목이 많으면 10개 단위로 나눠 쪽을 넘길 수 있게 한다
+    const works = secs.filter((sc) => sc.section === 'work')
+    const grouped = secs.filter((sc) => sc.section !== 'work')
+    // 작품은 작품마다 따로 표(필드 목록)로 보여준다
+    works.forEach((sc) => {
+      body += `<div class="sec"><h2>${esc(secDef(sc.section).t)}</h2>${sc.blocks.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}${thumbs(b.title ?? b.head) ? `<tr><th>사진</th><td>${thumbs(b.title ?? b.head)}</td></tr>` : ''}</tbody></table></div>`).join('')}</div>`
+    })
+    if (grouped.length) {
+      const per = (b: (typeof secs)[number]['blocks'][number]) => thumbs(b.title ?? b.head) ? 4 : 10
+      const rowsHtml = grouped.flatMap((sc) => {
+        const label = secDef(sc.section).t
+        const chunks: (typeof sc.blocks)[] = []
+        for (let i = 0; i < sc.blocks.length;) { const n = per(sc.blocks[i]); chunks.push(sc.blocks.slice(i, i + n)); i += n }
+        let no = 0
+        return chunks.map((ch, ci) => `<tr><th>${esc(label)}${ci ? '<small>(계속)</small>' : `<small>${sc.blocks.length}건</small>`}</th><td class="nl">${ch.map((b) => {
+          no++
+          const sub = [b.year, b.meta].filter(Boolean).join(', ')
+          return `<div class="it"><span class="no">${no}.</span><span class="tx">${esc(b.title ?? b.head)}${sub ? `<span class="m">(${esc(sub)})</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}${thumbs(b.title ?? b.head)}</span></div>`
+        }).join('')}</td></tr>`)
+      })
+      body += `<div class="sec"><h2>경력·실적</h2><table class="f"><tbody>${rowsHtml.join('')}</tbody></table></div>`
+    }
+    body += bodyBlocks
     const rest = imgs.slice(intro && imgs.length ? 1 : 0)
     if (rest.length) body += `<div class="sec"><h2>사진·자료</h2>${gallery(rest)}</div>`
   } else if (o.template === 'table') {

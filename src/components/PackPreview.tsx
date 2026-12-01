@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { signed, type PackItem } from '../lib/promo'
-import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, unprintable, type PrintOpts } from '../lib/packPrint'
+import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, THEMES, unprintable, type PrintOpts } from '../lib/packPrint'
 
 /** 선택한 자료 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
 export function PackPreview({ items, title, onClose }: { items: PackItem[]; title: string; onClose: () => void }) {
@@ -81,7 +81,9 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
             <button onClick={() => set('fs', Math.min(20, +(opts.fs + 0.5).toFixed(1)))} aria-label="크게">A+</button>
           </div>
           <div className="pv-l">색상</div>
-          {seg(opts.color, [{ v: true, t: '컬러' }, { v: false, t: '흑백' }], (v) => set('color', v))}
+          <div className="pv-th">{THEMES.map((t) => (
+            <button key={t.k} type="button" className={opts.theme === t.k ? 'on' : ''} title={t.t} aria-label={t.t} onClick={() => set('theme', t.k)}><i style={{ background: t.ac }} /><span>{t.t}</span></button>
+          ))}</div>
           <div className="pv-l">사진 열 수</div>
           {seg(opts.cols, [{ v: 1, t: '1' }, { v: 2, t: '2' }, { v: 3, t: '3' }], (v) => set('cols', v))}
           <label className="pv-ck"><input type="checkbox" checked={opts.showDate} onChange={(e) => set('showDate', e.target.checked)} /> 날짜 표시</label>

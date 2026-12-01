@@ -236,10 +236,12 @@ function css(o: PrintOpts, today: string): string {
   .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '20mm 26mm 16mm' : '26mm 24mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
   .cover::before{content:"";position:absolute;right:${o.landscape ? 26 : 24}mm;top:0;width:.6pt;height:${o.landscape ? 38 : 52}mm;background:#C8A42E}
   .cover .lg{display:block;width:${o.landscape ? 74 : 36}mm;height:auto;position:relative}
+  .cover .ey{font-size:.8em;letter-spacing:.32em;color:#D9BC5A;font-weight:600;margin-bottom:4mm}
   .cover .ck{position:absolute;right:${o.landscape ? 26 : 24}mm;top:${o.landscape ? 44 : 58}mm;font-size:7pt;letter-spacing:.3em;color:rgba(255,255,255,.55);writing-mode:vertical-rl}
   .cover .mid{margin:auto 0;position:relative}
-  .cover .bar{width:16mm;height:2.4pt;background:#C8A42E;margin:0 0 8mm}
-  .cover h1{font-size:${o.landscape ? 3.1 : 3.3}em;line-height:1.24;font-weight:800;margin:0 0 5mm;letter-spacing:.005em;max-width:86%}
+  .cover .bar{width:16mm;height:2.4pt;background:#C8A42E;margin:0 0 9mm}
+  .cover .s2{font-size:.95em;margin-top:1.5mm;color:rgba(255,255,255,.62)}
+  .cover h1{font-size:${o.landscape ? 3.2 : 3.6}em;line-height:1.24;font-weight:800;margin:0 0 5mm;letter-spacing:.005em;max-width:86%}
   .cover .s{font-size:1.15em;color:rgba(255,255,255,.82);font-weight:400}
   .cover .d{font-size:.82em;color:rgba(255,255,255,.7);line-height:1.8;border-top:.5pt solid rgba(255,255,255,.28);padding-top:4mm;display:flex;justify-content:space-between;position:relative}
   .sec{margin-top:8mm}
@@ -398,7 +400,11 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     body += `<div class="foot">${o.showDate ? `${today}<br>` : ''}<b>${ORG}</b></div>`
   } else {
     // 소개서·도록: 전면 표지 + 본문
-    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="ck">${o.template === 'catalog' ? 'CATALOGUE' : 'PROFILE'}</div><div class="mid"><div class="bar"></div><h1>${esc(title)}</h1><div class="s">${esc(o.subtitle || nameLine || ORG)}</div></div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
+    const generic = !title || title === '홍보자료'
+    const label = o.template === 'catalog' ? '작품 도록' : nameLine ? '인물 소개서' : '소개서'
+    const h1 = generic && nameLine ? nameLine : title
+    const subs = generic && nameLine ? [roleLine, o.subtitle] : [nameLine, roleLine, o.subtitle]
+    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="mid"><div class="ey">${esc(label)}</div><div class="bar"></div><h1>${esc(h1)}</h1>${subs.filter(Boolean).map((x, k) => `<div class="s${k ? ' s2' : ''}">${esc(x)}</div>`).join('') || `<div class="s">${ORG}</div>`}</div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
     body += '<div class="after">'
     const intro1 = intro ? `<p style="margin-bottom:2mm">${para(intro.text)}</p>` : ''
     if (intro || texts.length) body += `<div class="sec" style="margin-top:0"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2>${intro1}${texts.map((t) => `<div class="txt"><p>${para(t.text)}</p></div>`).join('')}</div>`

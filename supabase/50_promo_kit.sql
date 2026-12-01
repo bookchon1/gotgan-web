@@ -130,7 +130,7 @@ insert into public.promo_records(profile_key, section, year, title, org, place, 
   ('kdr', 'paper', '2016.06', '시판용 방염제 도포에 의한 단청안료의 물리화학적 변화 연구', null, null, null, 'https://www.riss.kr/search/detail/DetailView.do?p_mat_type=1a0202e37d52c72d&control_no=ed7a89b954e1c0824884a65323211ff0&keyword=', 3, true);
 
 insert into public.promo_records(profile_key, section, year, title, org, place, detail, link, sort, seeded) values
-  ('kdr', 'book', '2026.02', '천상의 비단, 보배로운 금문', null, null, null, null, 0, true);
+  ('kdr', 'book', '2026.02', '한국의 디자인 단청 : 보배로운 천상의 비단, 금문', null, null, null, null, 0, true);
 
 insert into public.promo_records(profile_key, section, year, title, org, place, detail, link, sort, seeded) values
   ('kdr', 'work', null, '연화장세계(蓮華藏世界)', '비단, 염료(쪽), 석채, 금분', '179*180', '불교에서 말하는 청정과 광명이 충만되어 있는 이상적인 불국토(佛國土), 곧  부처의 세상이며 극락의 세상을 연화장 세계라 한다.
@@ -207,8 +207,8 @@ insert into public.promo_records(profile_key, section, year, title, org, place, 
   ('kdr', 'career', null, '前 만다라 불교 미술실 실장', null, null, null, null, 9, true),
   ('kdr', 'career', null, '알파색채 단청물감 개발 고문', null, null, null, null, 10, true),
   ('kdr', 'career', null, '주식회사 동헌 현장소장 (단청)', null, null, null, null, 11, true),
-  ('kdr', 'career', null, '도래헌 대표', null, null, null, null, 12, true),
-  ('kdr', 'career', null, '북촌불교미술보존연구소 대표', null, null, null, null, 13, true);
+  ('kdr', 'career', '2026.04.27', '도래헌 대표', null, null, null, null, 12, true),
+  ('kdr', 'career', '2026.04.27', '북촌불교미술보존연구소 대표', null, null, null, null, 13, true);
 
 insert into public.promo_records(profile_key, section, year, title, org, place, detail, link, sort, seeded) values
   ('kdr', 'exhibit', '1998', '경주 문화 엑스포 전통문화공예부 전시', '만다라 미술실 (경북도청)', '경주', null, null, 0, true),

@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner } from '../components/States'
 import {
-  PROFILE_SECTIONS, secDef, introItem, secItem, textItem, docItem,
+  PROFILE_SECTIONS, secDef, introItem, secItem, textItem, docItem, isImage,
   type PackItem, type PromoPrivate, type PromoProfile, type PromoRecord, type PromoText,
 } from '../lib/promo'
 
@@ -18,6 +18,33 @@ async function openFile(path: string | null) {
   const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
   if (error || !data) { w?.close(); alert(error?.message ?? '파일을 열지 못했습니다.'); return }
   if (w) w.location.href = data.signedUrl
+}
+
+/** 카메라·메신저가 붙인 의미 없는 파일명인가 (IMG_0472, apreqmIRqWo_l, img_xl, KakaoTalk_… 등) */
+const junkName = (n: string) => {
+  const b = n.replace(/\.[^.]+$/, '').replace(/^\d{1,3}[_\-\s]+/, '')
+  return /^(_*MG|IMG|DSC|DSCF|PXL|KakaoTalk|MyPhoto|apreq|img_|image|이미지|screenshot|스크린샷|사진\s*\d*$)/i.test(b) || /^[\d\-_ ]+$/.test(b) || /^[A-Za-z0-9_\-]{8,}$/.test(b)
+}
+const numKey = (n: string | null) => { const m = (n ?? '').match(/^(\d+)/); return m ? parseInt(m[1], 10) : 1e9 }
+const natural = (a: FileRow, b: FileRow) => numKey(a.file_name) - numKey(b.file_name) || (a.file_name ?? '').localeCompare(b.file_name ?? '', 'ko', { numeric: true })
+
+/** 화면에 들어올 때 임시 주소를 받아 사진을 보여 주는 작은 그림 */
+function Thumb({ path, alt }: { path: string; alt: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let live = true
+    const io = new IntersectionObserver((ents) => {
+      if (!ents.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      void supabase.storage.from('documents').createSignedUrl(path, 3600).then(({ data }) => { if (live && data) setUrl(data.signedUrl) })
+    }, { rootMargin: '300px' })
+    io.observe(el)
+    return () => { live = false; io.disconnect() }
+  }, [path])
+  return <div className="pk-img" ref={ref}>{url ? <img src={url} alt={alt} loading="lazy" decoding="async" /> : <span>…</span>}</div>
 }
 
 /** 홍보 부서자료 — 프로필·홍보글·이력. 체크하면 꾸러미에 담김 */
@@ -67,23 +94,64 @@ export function PromoKit({ canManage, pack, setPack }: {
     return t
   }, [recs, p])
   const looseFiles = filesBy.mine.filter((d) => { const own = folders.find((f) => f.id === d.folder_id)?.name; return !(own && claimed.has(normName(own))) })
-  const toggleFile = (d: FileRow) => toggle(docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))
-  const addAllFiles = (list: FileRow[]) => {
-    const keys = new Set(pack.map((x) => x.key))
-    setPack([...pack, ...list.filter((d) => !keys.has(`doc:${d.id}`)).map((d) => docItem({ id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: null }))])
+  // 사진 이름 통일: '사진' 폴더는 모두 '사진 01…', 그 밖의 폴더는 의미 없는 이름(IMG_0472 등)만 '폴더명 01…'
+  const labels = useMemo(() => {
+    const byId = new Map(folders.map((f) => [f.id, f.name]))
+    const m = new Map<string, string>()
+    const groups = new Map<string, FileRow[]>()
+    for (const d of filesBy.mine) { if (isImage(d.file_name)) groups.set(d.folder_id ?? '', [...(groups.get(d.folder_id ?? '') ?? []), d]) }
+    for (const [fid, list] of groups) {
+      const fname = byId.get(fid) ?? '사진'
+      const all = normName(fname) === normName('사진')
+      const pad = (n: number) => String(n).padStart(2, '0')
+      list.slice().sort(natural).forEach((d, i) => { if (all || junkName(d.file_name ?? d.title)) m.set(d.id, `${fname} ${pad(i + 1)}`) })
+    }
+    return m
+  }, [filesBy, folders])
+  const label = (d: FileRow) => labels.get(d.id) ?? (d.file_name ?? d.title)
+  const toItem = (d: FileRow) => {
+    const l = labels.get(d.id)
+    const ext = (d.file_name ?? '').match(/\.[^.]+$/)?.[0] ?? ''
+    return docItem({ id: d.id, title: l ?? d.title, file_path: d.file_path, file_name: l ? `${l}${ext}` : d.file_name, body: null })
   }
-  const fileList = (list: FileRow[]) => (
-    <div className="pk-files">
-      {list.map((d) => (
-        <div key={d.id} className="pk-file">
-          <label className="pk-cb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
-          <button className="pk-fn" onClick={() => openFile(d.file_path)} title="열기">{d.file_name ?? d.title}</button>
-          <span className="pk-fs">{fmtSize(d.file_size)}</span>
-        </div>
-      ))}
-      {list.length > 1 && <button className="btn txt" onClick={() => addAllFiles(list)}>모두 꾸러미에 담기</button>}
-    </div>
-  )
+  const toggleFile = (d: FileRow) => toggle(toItem(d))
+  const setAllFiles = (list: FileRow[], on: boolean) => {
+    const ids = new Set(list.map((d) => `doc:${d.id}`))
+    const rest = pack.filter((x) => !ids.has(x.key))
+    setPack(on ? [...rest, ...list.map(toItem)] : rest)
+  }
+  const fileList = (list: FileRow[]) => {
+    const imgs = list.filter((d) => isImage(d.file_name)).sort(natural)
+    const others = list.filter((d) => !isImage(d.file_name))
+    const nSel = list.filter((d) => inPack(`doc:${d.id}`)).length
+    return (
+      <div className="pk-files">
+        {list.length > 1 && (
+          <label className="pk-all"><input type="checkbox" checked={nSel === list.length} ref={(el) => { if (el) el.indeterminate = nSel > 0 && nSel < list.length }} onChange={(e) => setAllFiles(list, e.target.checked)} /> 전체 선택 <small>({nSel}/{list.length})</small></label>
+        )}
+        {imgs.length > 0 && (
+          <div className="pk-grid">
+            {imgs.map((d) => (
+              <div key={d.id} className={`pk-th${inPack(`doc:${d.id}`) ? ' on' : ''}`}>
+                <label className="pk-thcb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
+                <button className="pk-thb" onClick={() => openFile(d.file_path)} title={`${d.file_name ?? ''} · ${fmtSize(d.file_size)} — 크게 보기`}>
+                  {d.file_path ? <Thumb path={d.file_path} alt={label(d)} /> : null}
+                </button>
+                <div className="pk-thn">{label(d)}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {others.map((d) => (
+          <div key={d.id} className="pk-file">
+            <label className="pk-cb"><input type="checkbox" checked={!!inPack(`doc:${d.id}`)} onChange={() => toggleFile(d)} /></label>
+            <button className="pk-fn" onClick={() => openFile(d.file_path)} title="열기">{d.file_name ?? d.title}</button>
+            <span className="pk-fs">{fmtSize(d.file_size)}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   const inPack = (key: string) => pack.find((i) => i.key === key)
   const toggle = (it: PackItem) => setPack(inPack(it.key) ? pack.filter((x) => x.key !== it.key) : [...pack, it])

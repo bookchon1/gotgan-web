@@ -1618,3 +1618,8 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-row.dg.ov-t::before{top:-1px}.pk-row.dg.ov-b::after{bottom:-1px}
 .pk-grip{color:#999;font-size:16px;line-height:1;padding:0 2px;user-select:none}
 .pk-no{flex:none;min-width:1.4em;text-align:right;font-size:12px;color:#888;font-variant-numeric:tabular-nums}
+/* 추가 버튼 — 차분한 외곽선 알약 */
+.pk-plus,.btn.txt.pk-plus,.pk-tabs .pk-tabadd.pk-plus{display:inline-flex;align-items:center;height:28px;padding:0 11px;margin-left:4px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:500;line-height:1;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.pk-plus:hover,.btn.txt.pk-plus:hover,.pk-tabs .pk-tabadd.pk-plus:hover{border-color:var(--brand);color:var(--brand-ink);background:var(--brand-soft);text-decoration:none}
+.pk-tabs .pk-tabadd.pk-plus{height:28px;align-self:center}
+.pk-tabs .pk-tabadd.pk-plus::after{display:none}

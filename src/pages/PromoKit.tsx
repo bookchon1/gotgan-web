@@ -223,8 +223,8 @@ export function PromoKit({ canManage, pack, setPack }: {
     fileQ.reload()
   }
   const addBtn = (names: string[] | null) => canManage && (
-    <label className="btn txt pk-add" title="여러 개를 한꺼번에 고를 수 있습니다">
-      ＋ 추가
+    <label className="btn txt pk-add pk-plus" title="여러 개를 한꺼번에 고를 수 있습니다">
+      + 추가
       <input type="file" multiple hidden onChange={(e) => { void uploadTo(names, e.target.files); e.target.value = '' }} />
     </label>
   )
@@ -341,7 +341,7 @@ export function PromoKit({ canManage, pack, setPack }: {
         {profiles.map((x) => (
           <button key={x.key} role="tab" aria-selected={x.key === p?.key} className={x.key === p?.key ? 'on' : ''} onClick={() => setCur(x.key)}>{x.name}</button>
         ))}
-        {canManage && <button className="pk-tabadd" onClick={() => setEditProf('new')} title="프로필 추가">＋ 추가</button>}
+        {canManage && <button className="pk-tabadd pk-plus" onClick={() => setEditProf('new')} title="프로필 추가">+ 추가</button>}
         <label className="search r" style={{ marginLeft: 'auto' }}>
           <svg className="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
           <input placeholder="이력 검색" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -399,7 +399,7 @@ export function PromoKit({ canManage, pack, setPack }: {
             <section className="pk-card">
               <div className="pk-ch">
                 <h3>홍보글 <small>문장만 골라 쓰기</small></h3>
-                {canManage && <button className="btn txt" onClick={() => setEditText('new')}>＋ 추가</button>}
+                {canManage && <button className="btn txt pk-plus" onClick={() => setEditText('new')}>+ 추가</button>}
               </div>
               {texts.map((t) => {
                 const sel = !!inPack(`text:${t.id}`)
@@ -442,7 +442,7 @@ export function PromoKit({ canManage, pack, setPack }: {
                     <h3>{def.t} <small>{q && shown.length !== all.length ? `${shown.length} / ${all.length}` : all.length}건{selIds.size ? ` · ${selIds.size} 선택` : ''}</small></h3>
                     <span>{open ? '접기 ▾' : '펼치기 ▸'}</span>
                   </button>
-                  {canManage && <button className="btn txt" onClick={() => setEditRec({ rec: null, section: sk })}>＋ 추가</button>}
+                  {canManage && <button className="btn txt pk-plus" onClick={() => setEditRec({ rec: null, section: sk })}>+ 추가</button>}
                 </div>
                 {open && (
                   <div className="pk-rows">
@@ -495,7 +495,7 @@ export function PromoKit({ canManage, pack, setPack }: {
                 </span>
               </div>
               {upMsg && <div className="pk-busy" style={{ margin: '4px 0' }}>{upMsg}</div>}
-              {looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 「＋ 추가」를 누르거나 파일을 이 카드 위로 끌어다 놓으세요.</div>}
+              {looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 「+ 추가」를 누르거나 파일을 이 카드 위로 끌어다 놓으세요.</div>}
               {Array.from(new Set(looseFiles.map((d) => filesBy.path(d.folder_id).join(' / ')))).sort().map((g) => (
                 <div key={g}>
                   <div className="pk-fg">{g || '(루트)'}</div>

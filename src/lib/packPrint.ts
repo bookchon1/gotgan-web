@@ -137,7 +137,8 @@ function css(o: PrintOpts, today: string): string {
   .r .y{flex:none;min-width:3.7em;color:${ac};font-weight:700;font-variant-numeric:tabular-nums}
   .r .t b{font-weight:600}
   .r .t .m,.item .m{margin-left:2mm}
-  .wk{break-inside:avoid;page-break-inside:avoid}
+  .wk{break-inside:auto;page-break-inside:auto}
+  .wk .r{break-after:avoid;page-break-after:avoid}
   .bimg{display:flex;flex-wrap:wrap;gap:2mm;margin:1.4mm 0 1.6mm}
   .bimg img{height:${o.cols === 1 ? 70 : o.cols === 2 ? 44 : 30}mm;width:auto;max-width:100%;object-fit:contain;background:${soft};border:.4pt solid ${line}}
   .gal{margin:2mm 0 0}
@@ -275,7 +276,8 @@ const nrm = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
 function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () => ''): string {
   const rows = it.blocks
   const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
-  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
+  const noYear = rows.every((b) => !b.year) // 연도가 없는 분류(작품 등)는 연도 칸을 없애 글·사진을 왼쪽 선에 맞춘다
+  const line0 = (b: (typeof rows)[number]) => `<div class="r">${noYear ? '' : `<span class="y">${esc(b.year ?? '')}</span>`}<span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
   const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>

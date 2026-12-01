@@ -3,18 +3,18 @@
 
 :root{
   /* --- A 모던 그린 팔레트 (포레스트+한지빛 중립, 금빛 포인트 아껴서) --- */
-  --bg:#F3F2EC;          /* 한지빛 페이지 배경 */
+  --bg:#EEEFE7;          /* 세이지빛 페이지 배경 */
   --surface:#FFFFFF;     /* 카드/패널 */
-  --surface-2:#FAF9F4;   /* 옅은 패널 */
-  --ink:#1C2521;         /* 본문 */
-  --ink-soft:#43514A;    /* 보조 본문 */
-  --muted:#6E7A72;       /* 설명 */
-  --line:#E5E2D8;        /* 헤어라인 */
-  --line-2:#EDEAE1;
-  --brand:#2C6049;       /* 포레스트 그린 (반 톤 깊게) */
-  --brand-d:#224B39;     /* 더 깊은 그린 */
-  --brand-soft:#E6EFEA;  /* 그린 옅은 배경 */
-  --brand-ink:#224B39;
+  --surface-2:#F6F6EF;   /* 옅은 패널 */
+  --ink:#252E27;         /* 본문 */
+  --ink-soft:#49554C;    /* 보조 본문 */
+  --muted:#737E6D;       /* 설명 */
+  --line:#DCDDCF;        /* 헤어라인 */
+  --line-2:#E7E8DC;
+  --brand:#5F7753;       /* 세이지 올리브 */
+  --brand-d:#445A3B;     /* 더 깊은 세이지 */
+  --brand-soft:#E5EADB;  /* 세이지 옅은 배경 */
+  --brand-ink:#3E5336;
   --gold:#A9781F;        /* 금빛 포인트 — 아껴서 */
   --gold-soft:#F4ECD9;
   --ok:#2E7D52; --ok-soft:#E3F0E8;
@@ -30,10 +30,10 @@
   --ar-exp:#9A4F74;    --ar-exp-s:#F3E6EE;
   --ar-edu:#2C6B6E;    --ar-edu-s:#E0EEEE;
   --ar-leave:#6E4C82;  --ar-leave-s:#EFE6F3;
-  --radius:13px; --radius-s:9px;
-  --shadow-s:0 1px 2px rgba(28,37,33,.05), 0 2px 6px rgba(28,37,33,.04);
-  --shadow:0 2px 6px rgba(28,37,33,.06), 0 12px 30px -14px rgba(28,37,33,.18);
-  --fsans:"Noto Sans KR",-apple-system,"Malgun Gothic",sans-serif;
+  --radius:18px; --radius-s:12px;
+  --shadow-s:0 1px 2px rgba(40,50,35,.04), 0 4px 14px -6px rgba(40,50,35,.10);
+  --shadow:0 2px 6px rgba(40,50,35,.06), 0 18px 36px -18px rgba(40,50,35,.22);
+  --fsans:"Poppins","Noto Sans KR",-apple-system,"Malgun Gothic",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14191A; --surface:#1D2422; --surface-2:#232B28; --ink:#E9EDE9; --ink-soft:#BCC6BF;
@@ -743,9 +743,9 @@ td>.hr-in{max-width:160px}
 @media(max-width:720px){.login-demo{grid-template-columns:1fr;min-height:0}}
 /* 좌: 브랜드 분위기 면 */
 .login-art{position:relative;overflow:hidden;background:
-   radial-gradient(130% 90% at 100% 0%, #3b7f60 0%, transparent 55%),
-   radial-gradient(120% 110% at 0% 100%, #1b4030 0%, transparent 60%),
-   linear-gradient(150deg,#224B39 0%,#2C6049 100%);
+   radial-gradient(130% 90% at 100% 0%, #93A883 0%, transparent 55%),
+   radial-gradient(120% 110% at 0% 100%, #34452D 0%, transparent 60%),
+   linear-gradient(150deg,var(--brand-d) 0%,var(--brand) 100%);
   color:#fff;padding:40px 38px;display:flex;flex-direction:column;gap:22px}
 @media(max-width:720px){.login-art{padding:32px 26px;min-height:240px}}
 .login-art .lb{display:flex;align-items:center;gap:12px}
@@ -1551,12 +1551,12 @@ button.dx-node{gap:0;padding-left:12px}
 .pv-tp{display:flex;flex-direction:column;gap:6px}
 .pv-tp button{text-align:left;border:1px solid var(--line);background:none;border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}
 .pv-tp button small{color:var(--muted);font-size:11px;line-height:1.35}
-.pv-tp button.on{border-color:var(--gold,#2C6049);box-shadow:0 0 0 1.5px var(--gold,#2C6049) inset;background:rgba(44,96,73,.06)}
+.pv-tp button.on{border-color:var(--gold,var(--brand));box-shadow:0 0 0 1.5px var(--gold,var(--brand)) inset;background:rgba(44,96,73,.06)}
 .pv-in{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;background:none;color:inherit;width:100%}
 .pv-seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .pv-seg button{flex:1;border:0;background:none;padding:6px 0;font-size:12.5px;color:inherit}
 .pv-seg button+button{border-left:1px solid var(--line)}
-.pv-seg button.on{background:#2C6049;color:#fff}
+.pv-seg button.on{background:var(--brand);color:#fff}
 .pv-ck{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px}
 .pv-nt{margin-top:10px;font-size:12px;background:rgba(200,150,40,.12);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
 .pv-nt a{color:inherit;text-decoration:underline;word-break:break-all}
@@ -1571,7 +1571,7 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-all small{font-weight:400;opacity:.6}
 .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:2px 0 8px}
 .pk-th{position:relative;border:1px solid var(--line,#d9dee6);border-radius:8px;overflow:hidden;background:var(--surface,#fff)}
-.pk-th.on{border-color:#2C6049;box-shadow:0 0 0 2px #2C6049 inset}
+.pk-th.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
 .pk-thb{display:block;width:100%;border:0;padding:0;background:none;cursor:zoom-in}
 .pk-img{aspect-ratio:1/1;background:rgba(0,0,0,.06);display:grid;place-items:center;color:#999}
 .pk-img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1611,7 +1611,7 @@ button.dx-node{gap:0;padding-left:12px}
 .pv-th{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pv-th button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:8px;background:none;padding:6px 0 4px;font-size:11.5px;color:inherit;cursor:pointer}
 .pv-th button i{display:block;width:20px;height:20px;border-radius:50%}
-.pv-th button.on{border-color:#2C6049;box-shadow:0 0 0 1px #2C6049 inset;font-weight:700}
+.pv-th button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset;font-weight:700}
 .pk-row.dg{cursor:grab;position:relative}
 .pk-row.dg.drag{opacity:.4}
 .pk-row.dg.ov-t::before,.pk-row.dg.ov-b::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--brand)}
@@ -1641,3 +1641,15 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-ra button:hover{color:var(--brand-ink);background:var(--brand-soft)}
 .pk-ra button[aria-label="삭제"]:hover{color:#b3261e;background:#fbeceb}
 .pk-rec .pk-ra{align-self:flex-start;margin-top:-1px}
+
+/* ===== 리스킨: 세이지·올리브 톤, 둥근 카드, 알약 버튼 (Travelwise 시안 참고) ===== */
+.btn{border-radius:999px}
+.btn.pri,.btn.sec{border-radius:999px}
+.sidebar{border-right:0;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+.ni{border-radius:999px}
+.stat,.card,.panel,.pk-card,.pk-hero,.kpi,.proj,.proj-head,.modal{border-radius:var(--radius)}
+.modal{border-radius:22px}
+.ctl,input.ctl,select.ctl,textarea.ctl{border-radius:12px}
+.search,.search.r{border-radius:999px}
+.pk-tabs button.on::after{border-radius:2px}
+h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}

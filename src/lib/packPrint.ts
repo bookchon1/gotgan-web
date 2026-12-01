@@ -34,9 +34,10 @@ export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] 
   { g: '사진·도록', k: 'catalog', t: '작품 도록 (표지형)', d: '표지 + 사진을 크게, 설명은 캡션으로' },
   { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
-export type ThemeKey = 'green' | 'navy' | 'wine' | 'slate' | 'teal' | 'brown' | 'gold' | 'mono'
+export type ThemeKey = 'sage' | 'green' | 'navy' | 'wine' | 'slate' | 'teal' | 'brown' | 'gold' | 'mono'
 // 회사소개서 톤의 절제된 색상: 강조색 / 표지·제목 진한색 / 연한 바탕 / 선
 export const THEMES: { k: ThemeKey; t: string; ac: string; ac2: string; soft: string; line: string }[] = [
+  { k: 'sage', t: '세이지', ac: '#5F7753', ac2: '#34452D', soft: '#EEF0E6', line: '#D5D9C6' },
   { k: 'green', t: '포레스트', ac: '#2C6049', ac2: '#1B3D2E', soft: '#EEF3F0', line: '#CBD8D0' },
   { k: 'navy', t: '네이비', ac: '#28497A', ac2: '#14284A', soft: '#EDF1F7', line: '#C8D2E2' },
   { k: 'wine', t: '와인', ac: '#7C2D3D', ac2: '#4F1824', soft: '#F6EEF0', line: '#E0CBD0' },
@@ -47,7 +48,7 @@ export const THEMES: { k: ThemeKey; t: string; ac: string; ac2: string; soft: st
   { k: 'mono', t: '흑백', ac: '#2b2b2b', ac2: '#111111', soft: '#f2f2f2', line: '#c8c8c8' },
 ]
 
-export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', theme: 'green', cols: 2, showDate: true, subtitle: '' }
+export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', theme: 'sage', cols: 2, showDate: true, subtitle: '' }
 /** 선택한 내용에 맞는 양식을 먼저 골라 준다 */
 export function suggestTemplate(items: PackItem[]): PrintTemplate {
   const imgs = items.filter((i) => i.kind === 'doc' && isImage(i.file_name)).length
@@ -105,6 +106,8 @@ function css(o: PrintOpts, today: string): string {
   .att th{background:${soft};color:${ac2};text-align:left;font-weight:700;padding:1.4mm 3mm;border:.5pt solid ${line}}
   .att td{padding:1.4mm 3mm;border:.5pt solid ${line};vertical-align:top}
   .att td.n{width:11%;text-align:center;color:#666}
+  .gal img,.bimg img,.head .ph,.info .ph{border-radius:2.2mm}
+  .card,.pr-box,.im{border-radius:2.6mm}
   .meta{color:#6b6b6b;font-size:.86em}
   .m{color:#6b6b6b;font-size:.86em}
   h2{break-after:avoid;page-break-after:avoid}

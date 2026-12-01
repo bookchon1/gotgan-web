@@ -91,7 +91,8 @@ export default function Login() {
             </div>
           </div>
           <div className="lfoot">
-            <i /> (주)북촌불교미술보존연구소 · PRIVATE INTRANET
+            <img className="lfoot-logo" src="/logo-h-white.png" alt="북촌불교미술보존연구소 BOOKCHON Buddhist Art Conservation Lab" />
+            <span>(주)북촌불교미술보존연구소 · PRIVATE INTRANET</span>
           </div>
         </div>
 

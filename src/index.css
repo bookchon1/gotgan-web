@@ -1623,3 +1623,6 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-plus:hover,.btn.txt.pk-plus:hover,.pk-tabs .pk-tabadd.pk-plus:hover{border-color:var(--brand);color:var(--brand-ink);background:var(--brand-soft);text-decoration:none}
 .pk-tabs .pk-tabadd.pk-plus{height:28px;align-self:center}
 .pk-tabs .pk-tabadd.pk-plus::after{display:none}
+.login-art .lfoot{flex-direction:column;align-items:flex-start;gap:10px;opacity:1}
+.login-art .lfoot-logo{height:34px;width:auto;opacity:.92}
+.login-art .lfoot span{opacity:.68}

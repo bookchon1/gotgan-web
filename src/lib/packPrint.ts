@@ -1,5 +1,5 @@
 // 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
-import { LOGO_E_W, LOGO_H, LOGO_H_W, LOGO_V_W } from './logoData'
+import { LOGO_H, LOGO_H_W, LOGO_V_W } from './logoData'
 import { signed, isImage, secDef, type PackItem } from './promo'
 
 export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
@@ -237,17 +237,17 @@ function css(o: PrintOpts, today: string): string {
   table.ps .cap b{margin-right:2mm}
   .foot{margin-top:7mm;text-align:right;color:#222;line-height:1.9}` : ''}
   ${o.template === 'brochure' || o.template === 'catalog' ? `
-  .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '22mm 28mm 16mm' : '28mm 26mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
-  .cover .wm{position:absolute;${o.landscape ? 'right:-18mm;top:50%;margin-top:-82mm;width:164mm' : 'right:-34mm;bottom:34mm;width:150mm'};height:auto;opacity:.05}
-  .cover .lg{display:block;width:${o.landscape ? 78 : 44}mm;height:auto;position:relative}
-  .cover .mid{margin-top:auto;position:relative;padding-bottom:${o.landscape ? 18 : 30}mm}
-  .cover .ey{font-size:.82em;letter-spacing:.34em;color:#D9BC5A;font-weight:600;display:flex;align-items:center;gap:4mm;margin-bottom:7mm}
-  .cover .ey::before{content:"";width:12mm;height:1.4pt;background:#C8A42E}
-  .cover .bar{display:none}
-  .cover h1{font-size:${o.landscape ? 3.8 : 4.4}em;line-height:1.15;font-weight:700;margin:0 0 6mm;letter-spacing:.02em;max-width:92%}
-  .cover .s{font-size:1.2em;color:rgba(255,255,255,.88);font-weight:400;letter-spacing:.02em}
-  .cover .s2{font-size:.98em;margin-top:1.8mm;color:rgba(255,255,255,.6)}
-  .cover .d{font-size:.8em;color:rgba(255,255,255,.62);line-height:1.8;border-top:.6pt solid #C8A42E;padding-top:4mm;display:flex;justify-content:space-between;position:relative;letter-spacing:.04em}
+  .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '24mm 26mm 16mm' : '30mm 24mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .cover::before{content:"";position:absolute;right:${o.landscape ? 26 : 24}mm;top:0;width:.8pt;height:${o.landscape ? 38 : 52}mm;background:#C8A42E}
+  .cover .lg{display:block;width:${o.landscape ? 96 : 58}mm;height:auto;position:relative}
+  .cover .ck{position:absolute;right:${o.landscape ? 26 : 24}mm;top:${o.landscape ? 44 : 58}mm;margin-right:-1.2mm;font-size:7pt;letter-spacing:.3em;color:rgba(255,255,255,.55);writing-mode:vertical-rl}
+  .cover .mid{margin:auto 0;position:relative}
+  .cover .ey{font-size:.82em;letter-spacing:.34em;color:#D9BC5A;font-weight:600;margin-bottom:4mm}
+  .cover .bar{width:16mm;height:2.4pt;background:#C8A42E;margin:0 0 9mm}
+  .cover h1{font-size:${o.landscape ? 3.2 : 3.6}em;line-height:1.2;font-weight:800;margin:0 0 5mm;letter-spacing:.01em;max-width:88%}
+  .cover .s{font-size:1.18em;color:rgba(255,255,255,.88);font-weight:400}
+  .cover .s2{font-size:.95em;margin-top:1.5mm;color:rgba(255,255,255,.62)}
+  .cover .d{font-size:.82em;color:rgba(255,255,255,.7);line-height:1.8;border-top:.5pt solid rgba(255,255,255,.28);padding-top:4mm;display:flex;justify-content:space-between;position:relative}
   .sec{margin-top:8mm}
   .after{counter-reset:page 1}
   .sec h2{font-size:1.3em;letter-spacing:.02em;color:${ac2};border:0;padding:0 0 2mm;margin-bottom:3mm;border-bottom:.6pt solid ${line}}
@@ -408,7 +408,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     const label = o.template === 'catalog' ? '작품 도록' : nameLine ? '인물 소개서' : '소개서'
     const h1 = generic && nameLine ? nameLine : title
     const subs = generic && nameLine ? [roleLine, o.subtitle] : [nameLine, roleLine, o.subtitle]
-    body += `<div class="cover"><img class="wm" src="${LOGO_E_W}" alt=""><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="mid"><div class="ey">${esc(label)}</div><div class="bar"></div><h1>${esc(h1)}</h1>${subs.filter(Boolean).map((x, k) => `<div class="s${k ? ' s2' : ''}">${esc(x)}</div>`).join('') || `<div class="s">${ORG}</div>`}</div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
+    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="ck">${o.template === 'catalog' ? 'CATALOGUE' : 'PROFILE'}</div><div class="mid"><div class="ey">${esc(label)}</div><div class="bar"></div><h1>${esc(h1)}</h1>${subs.filter(Boolean).map((x, k) => `<div class="s${k ? ' s2' : ''}">${esc(x)}</div>`).join('') || `<div class="s">${ORG}</div>`}</div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
     body += '<div class="after">'
     const intro1 = intro ? `<p style="margin-bottom:2mm">${para(intro.text)}</p>` : ''
     if (intro || texts.length) body += `<div class="sec" style="margin-top:0"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2>${intro1}${texts.map((t) => `<div class="txt"><p>${para(t.text)}</p></div>`).join('')}</div>`

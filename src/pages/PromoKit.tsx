@@ -273,19 +273,34 @@ export function PromoKit({ canManage, pack, setPack }: {
 
   const match = (r: PromoRecord) => !q || [r.title, r.org, r.place, r.detail, r.year].some((v) => (v ?? '').includes(q))
 
+  const putItem = (arr: PackItem[], it: PackItem) => (arr.some((x) => x.key === it.key) ? arr.map((x) => (x.key === it.key ? it : x)) : [...arr, it])
+  const addFiles = (arr: PackItem[], list: FileRow[]) => {
+    const have = new Set(arr.map((x) => x.key))
+    return [...arr, ...list.filter((d) => !have.has(`doc:${d.id}`)).map(toItem)]
+  }
+  const dropFiles = (arr: PackItem[], list: FileRow[]) => { const ids = new Set(list.map((d) => `doc:${d.id}`)); return arr.filter((x) => !ids.has(x.key)) }
+
+  /** 이력 항목을 체크하면 그 항목에 붙은 파일(📎)도 함께 선택되고, 해제하면 함께 빠진다 */
   function toggleRow(section: string, rows: PromoRecord[], r: PromoRecord) {
     const key = `sec:${p!.key}:${section}`
     const ex = inPack(key)
     const ids = new Set(ex && ex.kind === 'sec' ? ex.rowIds : [])
-    if (ids.has(r.id)) ids.delete(r.id); else ids.add(r.id)
-    if (ids.size === 0) { setPack(pack.filter((x) => x.key !== key)); return }
-    upsert(secItem(p, section, rows.filter((x) => ids.has(x.id))))
+    const adding = !ids.has(r.id)
+    if (adding) ids.add(r.id); else ids.delete(r.id)
+    let next = ids.size === 0 ? pack.filter((x) => x.key !== key) : putItem(pack, secItem(p, section, rows.filter((x) => ids.has(x.id))))
+    if (adding) next = addFiles(next, recFiles(r))
+    else {
+      const keep = new Set(rows.filter((x) => ids.has(x.id)).flatMap((x) => recFiles(x).map((f) => f.id)))
+      next = dropFiles(next, recFiles(r).filter((f) => !keep.has(f.id)))
+    }
+    setPack(next)
   }
   function toggleAll(section: string, rows: PromoRecord[]) {
     const key = `sec:${p!.key}:${section}`
     const ex = inPack(key)
-    if (ex && ex.kind === 'sec' && ex.rowIds.length === rows.length) setPack(pack.filter((x) => x.key !== key))
-    else upsert(secItem(p, section, rows))
+    const files = rows.flatMap(recFiles)
+    if (ex && ex.kind === 'sec' && ex.rowIds.length === rows.length) setPack(dropFiles(pack.filter((x) => x.key !== key), files))
+    else setPack(addFiles(putItem(pack, secItem(p, section, rows)), files))
   }
 
   async function delRec(r: PromoRecord) {

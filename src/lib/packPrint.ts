@@ -337,7 +337,9 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   const bind = o.template !== 'sheet' && o.template !== 'catalog'
   const titleSet = new Set(secs.flatMap((s) => s.blocks.map((b) => nrm(b.title ?? b.head))))
   const owned = (d: (typeof docs)[number]) => bind && !!d.folder && titleSet.has(nrm(d.folder))
-  const imgs = imgsAll.filter((d) => !owned(d))
+  // 인물 사진(맨 위 증명·프로필 사진)은 이름·폴더에 프로필/증명/인물/얼굴 이 들어간 사진을 우선 쓴다
+  const isPortrait = (d: (typeof docs)[number]) => /프로필|증명|인물|얼굴|portrait|profile|id.?photo/i.test(`${d.title} ${d.file_name ?? ''} ${d.folder ?? ''}`) ? 1 : 0
+  const imgs = imgsAll.filter((d) => !owned(d)).sort((a, b) => isPortrait(b) - isPortrait(a))
   const thumbs = (title: string) => {
     if (!bind) return ''
     const list = imgsAll.filter((d) => d.folder && nrm(d.folder) === nrm(title))

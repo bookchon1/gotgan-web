@@ -1,5 +1,5 @@
 // 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
-import { LOGO_H, LOGO_V } from './logoData'
+import { LOGO_H, LOGO_H_W, LOGO_V_W } from './logoData'
 import { signed, isImage, secDef, type PackItem } from './promo'
 
 export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
@@ -34,17 +34,16 @@ export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] 
   { g: '사진·도록', k: 'catalog', t: '작품 도록 (표지형)', d: '표지 + 사진을 크게, 설명은 캡션으로' },
   { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
-export type ThemeKey = 'green' | 'navy' | 'teal' | 'burgundy' | 'brown' | 'purple' | 'orange' | 'gold' | 'mono'
-// 인쇄 색상: 강조색 / 진한 강조색 / 연한 바탕 / 선
+export type ThemeKey = 'green' | 'navy' | 'wine' | 'slate' | 'teal' | 'brown' | 'gold' | 'mono'
+// 회사소개서 톤의 절제된 색상: 강조색 / 표지·제목 진한색 / 연한 바탕 / 선
 export const THEMES: { k: ThemeKey; t: string; ac: string; ac2: string; soft: string; line: string }[] = [
-  { k: 'green', t: '초록', ac: '#2C6049', ac2: '#1E4535', soft: '#EEF4F0', line: '#C9D6CE' },
-  { k: 'navy', t: '남색', ac: '#2B4C7E', ac2: '#1B3358', soft: '#EDF1F7', line: '#C5D0E0' },
-  { k: 'teal', t: '청록', ac: '#16717A', ac2: '#0E5057', soft: '#ECF5F6', line: '#BFDCDF' },
-  { k: 'burgundy', t: '자주', ac: '#8A2F3F', ac2: '#62202D', soft: '#F8EEF0', line: '#E3C8CE' },
-  { k: 'brown', t: '갈색', ac: '#7A5230', ac2: '#573719', soft: '#F6F0EA', line: '#DDCDBE' },
-  { k: 'purple', t: '보라', ac: '#5E4694', ac2: '#42306E', soft: '#F1EEF8', line: '#D3CBE6' },
-  { k: 'orange', t: '주황', ac: '#C2571A', ac2: '#8F3F10', soft: '#FBF0E8', line: '#EBCFB9' },
-  { k: 'gold', t: '금색', ac: '#8C6E17', ac2: '#5E4A0E', soft: '#FAF5E6', line: '#E6DAB5' },
+  { k: 'green', t: '포레스트', ac: '#2C6049', ac2: '#1B3D2E', soft: '#EEF3F0', line: '#CBD8D0' },
+  { k: 'navy', t: '네이비', ac: '#28497A', ac2: '#14284A', soft: '#EDF1F7', line: '#C8D2E2' },
+  { k: 'wine', t: '와인', ac: '#7C2D3D', ac2: '#4F1824', soft: '#F6EEF0', line: '#E0CBD0' },
+  { k: 'slate', t: '슬레이트', ac: '#3E4C59', ac2: '#1F2933', soft: '#F0F2F4', line: '#CFD5DB' },
+  { k: 'teal', t: '딥틸', ac: '#14656D', ac2: '#0A3E44', soft: '#ECF4F5', line: '#C2DADD' },
+  { k: 'brown', t: '모카', ac: '#6E4B2E', ac2: '#412B17', soft: '#F5EFE9', line: '#DCCDBE' },
+  { k: 'gold', t: '브랜드 금', ac: '#8C6E17', ac2: '#5C4709', soft: '#FAF5E6', line: '#E6DAB5' },
   { k: 'mono', t: '흑백', ac: '#2b2b2b', ac2: '#111111', soft: '#f2f2f2', line: '#c8c8c8' },
 ]
 
@@ -75,6 +74,7 @@ export async function signImages(items: PackItem[]): Promise<Record<string, stri
 export const unprintable = (items: PackItem[]) => items.filter((i) => i.kind === 'doc' && i.file_path && !isImage(i.file_name))
 
 
+const BB_LABEL: Partial<Record<PrintTemplate, string>> = { profile: 'Profile', press: 'Press Release', card: 'Summary', table: 'Career Record', fields: 'Resume', timeline: 'Career Statement', bio: 'Biography', sheet: 'Photo Sheet' }
 const ORG = '북촌불교미술보존연구소'
 const MT = 15, MB = 18, MH = 15 // 용지 여백(mm): 위·아래(쪽 번호 자리 포함)·좌우
 
@@ -98,8 +98,9 @@ function css(o: PrintOpts, today: string): string {
   body{font-family:${fnt.stack};color:#161616;font-size:${base}px;line-height:1.62;word-break:keep-all;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   h1,h2,h3,p,ul,figure{margin:0}
   img{max-width:100%}
-  .brandbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:3mm;margin-bottom:6mm;border-bottom:.6pt solid ${line}}
-  .brandbar img{height:9mm;width:auto${o.theme === 'mono' ? ';filter:grayscale(1)' : ''}}
+  .brandbar{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:2.8mm;margin-bottom:8mm;background:linear-gradient(to right,#C8A42E 0,#C8A42E 18mm,${ac} 18mm,${ac} 100%) left bottom/100% 1.3pt no-repeat}
+  .brandbar img{height:6.2mm;width:auto${o.theme === 'mono' ? ';filter:grayscale(1)' : ''}}
+  .brandbar .bl{text-align:right;font-size:7pt;letter-spacing:.22em;color:#8a8a8a;line-height:1.5;text-transform:uppercase}
   .meta{color:#6b6b6b;font-size:.86em}
   .m{color:#6b6b6b;font-size:.86em}
   h2{break-after:avoid;page-break-after:avoid}
@@ -232,13 +233,15 @@ function css(o: PrintOpts, today: string): string {
   table.ps .cap b{margin-right:2mm}
   .foot{margin-top:7mm;text-align:right;color:#222;line-height:1.9}` : ''}
   ${o.template === 'brochure' || o.template === 'catalog' ? `
-  .cover{page:cover;height:${phh - 0.6}mm;background:#fff;color:#161616;padding:${o.landscape ? 20 : 28}mm 22mm 20mm 30mm;display:flex;flex-direction:column;position:relative;overflow:hidden}
-  .cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9mm;background:#C8A42E}
-  .cover .lg{display:block;width:${o.landscape ? 92 : 50}mm;height:auto${o.theme === 'mono' ? ';filter:grayscale(1)' : ''}}
-  .cover .bar{width:22mm;height:3pt;background:${ac};margin:${o.landscape ? 12 : 30}mm 0 0}
-  .cover h1{font-size:${o.landscape ? 3 : 3.2}em;line-height:1.25;font-weight:800;margin:7mm 0 5mm;letter-spacing:.01em;max-width:88%;color:${ac2}}
-  .cover .s{font-size:1.2em;color:#333}
-  .cover .d{margin-top:auto;font-size:.9em;color:#555;line-height:1.8;border-top:.6pt solid ${line};padding-top:4mm}
+  .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '20mm 26mm 16mm' : '26mm 24mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .cover::before{content:"";position:absolute;right:${o.landscape ? 26 : 24}mm;top:0;width:.6pt;height:${o.landscape ? 38 : 52}mm;background:#C8A42E}
+  .cover .lg{display:block;width:${o.landscape ? 74 : 36}mm;height:auto;position:relative}
+  .cover .ck{position:absolute;right:${o.landscape ? 26 : 24}mm;top:${o.landscape ? 44 : 58}mm;font-size:7pt;letter-spacing:.3em;color:rgba(255,255,255,.55);writing-mode:vertical-rl}
+  .cover .mid{margin:auto 0;position:relative}
+  .cover .bar{width:16mm;height:2.4pt;background:#C8A42E;margin:0 0 8mm}
+  .cover h1{font-size:${o.landscape ? 3.1 : 3.3}em;line-height:1.24;font-weight:800;margin:0 0 5mm;letter-spacing:.005em;max-width:86%}
+  .cover .s{font-size:1.15em;color:rgba(255,255,255,.82);font-weight:400}
+  .cover .d{font-size:.82em;color:rgba(255,255,255,.7);line-height:1.8;border-top:.5pt solid rgba(255,255,255,.28);padding-top:4mm;display:flex;justify-content:space-between;position:relative}
   .sec{margin-top:8mm}
   .after{counter-reset:page 1}
   .sec h2{font-size:1.3em;letter-spacing:.02em;color:${ac2};border:0;padding:0 0 2mm;margin-bottom:3mm;border-bottom:.6pt solid ${line}}
@@ -313,7 +316,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   const secBlocks = (numbered = false) => secs.map((s, i) => `<div class="sec${numbered ? '' : ''}"><h2>${numbered ? `<span class="n">${String(i + 1).padStart(2, '0')}</span>` : ''}${esc(s.title)}<small>${s.blocks.length}</small></h2>${secRows(s, o, thumbs)}</div>`).join('')
   const bodyBlocks = bodies.map((d) => `<div class="sec"><h2>${esc(d.title)}</h2><p>${para(d.body ?? '')}</p></div>`).join('')
   let body = ''
-  if (o.template !== 'brochure' && o.template !== 'catalog') body += `<div class="brandbar"><img src="${LOGO_H}" alt="${ORG}"></div>`
+  if (o.template !== 'brochure' && o.template !== 'catalog') body += `<div class="brandbar"><img src="${LOGO_H}" alt="${ORG}"><div class="bl">${BB_LABEL[o.template] ?? ''}${o.showDate && o.template !== 'profile' ? `<br>${today}` : ''}</div></div>`
 
   if (o.template === 'profile') {
     const photo = imgs[0]
@@ -395,7 +398,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     body += `<div class="foot">${o.showDate ? `${today}<br>` : ''}<b>${ORG}</b></div>`
   } else {
     // 소개서·도록: 전면 표지 + 본문
-    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H : LOGO_V}" alt="북촌불교미술보존연구소"><div class="bar"></div><h1>${esc(title)}</h1><div class="s">${esc(o.subtitle || nameLine || ORG)}</div><div class="d">${o.showDate ? `${today}<br>` : ''}${ORG}</div></div>`
+    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="ck">${o.template === 'catalog' ? 'CATALOGUE' : 'PROFILE'}</div><div class="mid"><div class="bar"></div><h1>${esc(title)}</h1><div class="s">${esc(o.subtitle || nameLine || ORG)}</div></div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
     body += '<div class="after">'
     const intro1 = intro ? `<p style="margin-bottom:2mm">${para(intro.text)}</p>` : ''
     if (intro || texts.length) body += `<div class="sec" style="margin-top:0"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2>${intro1}${texts.map((t) => `<div class="txt"><p>${para(t.text)}</p></div>`).join('')}</div>`

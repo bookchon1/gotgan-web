@@ -104,6 +104,8 @@ export function PromoKit({ canManage, pack, setPack }: {
     return { mine, path, byTitle }
   }, [files, folders, p])
   const recFiles = (r: PromoRecord) => filesBy.byTitle.get(normName(r.title)) ?? []
+  // 분류를 고를 때 함께 선택되는 첨부 — 학력의 학위증명서 등은 제외(필요하면 📎 에서 직접 체크)
+  const autoFiles = (r: PromoRecord) => (r.section === 'edu' ? [] : recFiles(r))
   const claimed = useMemo(() => {
     const t = new Set(recs.filter((r) => r.profile_key === p?.key).map((r) => normName(r.title)))
     return t
@@ -293,7 +295,7 @@ export function PromoKit({ canManage, pack, setPack }: {
     const adding = !ids.has(r.id)
     if (adding) ids.add(r.id); else ids.delete(r.id)
     let next = ids.size === 0 ? pack.filter((x) => x.key !== key) : putItem(pack, secItem(p, section, rows.filter((x) => ids.has(x.id))))
-    if (adding) next = addFiles(next, recFiles(r))
+    if (adding) next = addFiles(next, autoFiles(r))
     else {
       const keep = new Set(rows.filter((x) => ids.has(x.id)).flatMap((x) => recFiles(x).map((f) => f.id)))
       next = dropFiles(next, recFiles(r).filter((f) => !keep.has(f.id)))
@@ -303,7 +305,7 @@ export function PromoKit({ canManage, pack, setPack }: {
   function toggleAll(section: string, rows: PromoRecord[]) {
     const key = `sec:${p!.key}:${section}`
     const ex = inPack(key)
-    const files = rows.flatMap(recFiles)
+    const files = rows.flatMap(autoFiles)
     if (ex && ex.kind === 'sec' && ex.rowIds.length === rows.length) setPack(dropFiles(pack.filter((x) => x.key !== key), files))
     else setPack(addFiles(putItem(pack, secItem(p, section, rows)), files))
   }
@@ -351,7 +353,7 @@ export function PromoKit({ canManage, pack, setPack }: {
   function toggleEverything() {
     if (!p) return
     const secs = secKeys.map((sk) => [sk, secRowsOf(sk)] as const).filter(([, r]) => r.length)
-    const files = secs.flatMap(([, r]) => r.flatMap(recFiles))
+    const files = secs.flatMap(([, r]) => r.flatMap(autoFiles))
     if (everything) {
       const drop = new Set([`intro:${p.key}`, ...texts.map((t) => `text:${t.id}`), ...secKeys.map((sk) => `sec:${p.key}:${sk}`)])
       setPack(dropFiles(pack.filter((x) => !drop.has(x.key)), [...files, ...looseFiles]))

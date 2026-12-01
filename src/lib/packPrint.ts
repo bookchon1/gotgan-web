@@ -26,8 +26,8 @@ export const TEMPLATES: { k: PrintTemplate; t: string; d: string }[] = [
   { k: 'fields', t: '필드 목록형', d: '항목마다 연도·명칭·기관·장소를 라벨/값 칸으로. 이력서·신청서 서식 느낌' },
   { k: 'table', t: '제출용 표', d: '연도·내용·비고 표(머리글 반복). 공공기관·입찰 서류 첨부' },
   { k: 'card', t: '카드형', d: '이력 하나를 작은 카드로 나란히. 보기 편한 요약 자료' },
-  { k: 'brochure', t: '소개서', d: '표지 + 번호 매긴 항목 구성 + 쪽 번호. 외부 발송·미팅용' },
-  { k: 'catalog', t: '도록', d: '표지 + 사진을 크게, 설명은 캡션으로. 작품·행사 자료' },
+  { k: 'brochure', t: '소개서', d: '표지 + 번호 매긴 항목 구성. 표지 다음 장부터 쪽 번호 1. 외부 발송·미팅용' },
+  { k: 'catalog', t: '도록', d: '표지 + 사진을 크게, 설명은 캡션으로. 표지 다음 장부터 쪽 번호. 작품·행사 자료' },
 ]
 export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', color: true, cols: 2, showDate: true, subtitle: '' }
 /** 꾸러미 내용에 맞는 양식을 먼저 골라 준다 */
@@ -70,7 +70,8 @@ function css(o: PrintOpts, today: string): string {
   const phh = o.landscape ? 210 : 297
   const ph = phh - MT - MB
   const gh = o.cols === 1 ? Math.round(ph * 0.82) : Math.round(ph / (o.landscape ? 3 : o.cols === 2 ? 4 : 5) - 10)
-  const pageNo = o.template === 'profile' ? (o.showDate ? `"${today}"` : '""') : 'counter(page) " / " counter(pages)'
+  const cov = o.template === 'brochure' || o.template === 'catalog'
+  const pageNo = o.template === 'profile' ? (o.showDate ? `"${today}"` : '""') : cov ? 'counter(page)' : 'counter(page) " / " counter(pages)'
   return `
   @page{size:A4 ${o.landscape ? 'landscape' : 'portrait'};margin:${MT}mm ${MH}mm ${MB}mm;
     @bottom-left{content:"${ORG}";font:400 7.5pt ${fnt.stack};color:#888;vertical-align:top;padding-top:4mm}
@@ -165,6 +166,7 @@ function css(o: PrintOpts, today: string): string {
   .cover .s{font-size:1.25em;opacity:.92;position:relative;z-index:1}
   .cover .d{margin-top:auto;font-size:.9em;opacity:.85;line-height:1.8;position:relative;z-index:1}
   .sec{margin-top:8mm}
+  .after{counter-reset:page 1}
   .sec h2{font-size:1.3em;letter-spacing:.02em;color:${ac2};border:0;padding:0 0 2mm;margin-bottom:3mm;border-bottom:.6pt solid ${line}}
   .sec h2 .n{color:${ac};font-weight:800;font-size:.8em;letter-spacing:.06em;margin-right:3mm}
   .sec h2::before{display:none}
@@ -256,6 +258,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   } else {
     // 소개서·도록: 전면 표지 + 본문
     body += `<div class="cover"><div class="k">BOOKCHON</div><div class="bar"></div><h1>${esc(title)}</h1><div class="s">${esc(o.subtitle || nameLine || ORG)}</div><div class="d">${o.showDate ? `${today}<br>` : ''}${ORG}</div></div>`
+    body += '<div class="after">'
     const intro1 = intro ? `<p style="margin-bottom:2mm">${para(intro.text)}</p>` : ''
     if (intro || texts.length) body += `<div class="sec" style="margin-top:0"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2>${intro1}${texts.map((t) => `<div class="txt"><p>${para(t.text)}</p></div>`).join('')}</div>`
     if (o.template === 'catalog') {
@@ -265,6 +268,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
       body += secBlocks(true) + bodyBlocks
       if (imgs.length) body += `<div class="sec new"><h2>사진·자료</h2>${gallery(imgs)}</div>`
     }
+    body += '</div>'
   }
   const gf = (FONTS.find((x) => x.k === o.font) ?? FONTS[0]).gf
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${gf}&display=swap"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`

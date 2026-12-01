@@ -94,6 +94,10 @@ function css(o: PrintOpts, today: string): string {
     html{background:#cdd2cf}
     .pagedjs_pages{display:flex;flex-direction:column;align-items:center;padding:8mm 0 12mm}
     .pagedjs_page{background:#fff;margin-bottom:8mm;box-shadow:0 2px 16px rgba(0,0,0,.28)}
+    .pagedjs_page_content [contenteditable]{outline:none}
+    .pagedjs_page_content:hover{outline:1px dashed rgba(44,96,73,.35);outline-offset:-1px}
+    .pagedjs_page_content:focus-within{outline:1.5px solid ${ac};outline-offset:-1px}
+    ::selection{background:rgba(44,96,73,.25)}
   }
   @media print{html{background:#fff}}
   /* 공통 부품 */
@@ -344,5 +348,5 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     body += '</div>'
   }
   const gf = (FONTS.find((x) => x.k === o.font) ?? FONTS[0]).gf
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${gf}&display=swap"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${gf}&display=swap"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true,after:function(){document.querySelectorAll('.pagedjs_page_content').forEach(function(e){e.setAttribute('contenteditable','true');e.setAttribute('spellcheck','false')});var d=false;document.addEventListener('input',function(){if(!d){d=true;parent.postMessage({pv:'dirty'},'*')}});document.addEventListener('paste',function(ev){ev.preventDefault();var t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});parent.postMessage({pv:'ready'},'*')}}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`
 }

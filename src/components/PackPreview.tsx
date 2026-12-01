@@ -26,7 +26,23 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
 
   const built = useMemo(() => (urls ? buildPrintHtml(items, docTitle || title, opts, urls) : ''), [items, docTitle, title, opts, urls])
   const [html, setHtml] = useState('')
-  useEffect(() => { const t = window.setTimeout(() => setHtml(built), 350); return () => window.clearTimeout(t) }, [built])
+  // 미리보기 화면에서 글을 직접 고치면 dirty. 이때 옵션을 바꿔도 곧바로 덮어쓰지 않고 안내만 띄운다.
+  const [dirty, setDirty] = useState(false)
+  const dirtyRef = useRef(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => { if (!dirtyRef.current) setHtml(built) }, 350)
+    return () => window.clearTimeout(t)
+  }, [built])
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return
+      if ((e.data as { pv?: string } | null)?.pv === 'dirty') { dirtyRef.current = true; setDirty(true) }
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+  const stale = dirty && html !== '' && html !== built
+  function applyAgain() { dirtyRef.current = false; setDirty(false); setHtml(built) }
   function print() {
     const w = frame.current?.contentWindow
     if (!w) return
@@ -76,7 +92,14 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
               <small>내려받아 각 프로그램(한글·PDF)으로 인쇄하세요.</small>
             </div>
           )}
-          <small className="pv-hint">실제 A4 쪽(210×297mm) 단위로 나뉘어 보이며, 인쇄 결과와 같습니다. 쪽마다 여백과 쪽 번호가 들어갑니다. 옵션을 바꾸면 잠시 뒤 다시 그려집니다.</small>
+          {dirty && (
+            <div className="pv-nt">
+              <b>직접 수정한 내용이 있습니다</b>
+              {stale ? <small>위에서 양식·옵션을 바꾸면 수정 내용이 사라집니다. 지금 옵션을 적용할까요?</small> : <small>양식·옵션을 바꾸면 수정 내용이 사라집니다.</small>}
+              <button className="pk-b" onClick={() => { if (window.confirm('직접 수정한 내용이 사라지고 선택한 양식·옵션으로 다시 만듭니다. 계속할까요?')) applyAgain() }}>{stale ? '옵션 적용(수정 내용 초기화)' : '수정 내용 되돌리기'}</button>
+            </div>
+          )}
+          <small className="pv-hint">실제 A4 쪽(210×297mm) 단위로 보이며 인쇄 결과와 같습니다. 왼쪽 종이의 글을 눌러 바로 고칠 수 있습니다(고친 글은 인쇄에 그대로 반영, 글을 많이 늘리면 쪽 경계를 넘을 수 있음). 옵션을 바꾸면 잠시 뒤 다시 그려집니다.</small>
           <div className="pv-ft"><button className="pk-b g" onClick={onClose}>닫기</button><button className="pk-b p" onClick={print} disabled={!urls}>인쇄</button></div>
         </div>
         <div className="pv-main">

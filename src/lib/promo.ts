@@ -45,6 +45,9 @@ export const PROFILE_SECTIONS: Record<string, string[]> = {
   hok: ['lab_arch', 'lab_paint', 'lab_form'],
   ihk: ['lab_arch', 'lab_paint', 'lab_form'],
 }
+/** 직접 만든 프로필(위 표에 없는 키)은 종류에 맞는 기본 섹션을 보여 준다 */
+export const profileSections = (p: { key: string; kind: string }): string[] =>
+  PROFILE_SECTIONS[p.key] ?? (p.kind === 'org' ? ['lab_arch', 'lab_paint', 'lab_form'] : ['edu', 'cert', 'paper', 'book', 'work', 'career', 'exhibit', 'lecture', 'award'])
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 
 /** 목록 한 줄 (head 는 글로 풀어 쓴 형태, year·title·meta 는 표·디자인용) */

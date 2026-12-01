@@ -5,19 +5,29 @@ export type PrintTemplate = 'profile' | 'table' | 'brochure' | 'catalog'
 export interface PrintOpts {
   template: PrintTemplate
   landscape: boolean
-  size: 'S' | 'M' | 'L'
+  /** 본문 글자 크기(px). 제목·표제는 이 값에 비례해 커진다 */
+  fs: number
+  font: FontKey
   color: boolean
   cols: 1 | 2 | 3
   showDate: boolean
   subtitle: string
 }
+export type FontKey = 'gothic' | 'myeongjo' | 'nanumgothic' | 'nanummyeongjo' | 'gowun'
+export const FONTS: { k: FontKey; t: string; stack: string; gf: string }[] = [
+  { k: 'gothic', t: '고딕 (Noto Sans)', stack: '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif', gf: 'Noto+Sans+KR:wght@400;600;800' },
+  { k: 'myeongjo', t: '명조 (Noto Serif)', stack: '"Noto Serif KR","Batang","AppleMyungjo",serif', gf: 'Noto+Serif+KR:wght@400;600;800' },
+  { k: 'nanumgothic', t: '나눔고딕', stack: '"Nanum Gothic","Malgun Gothic",sans-serif', gf: 'Nanum+Gothic:wght@400;700;800' },
+  { k: 'nanummyeongjo', t: '나눔명조', stack: '"Nanum Myeongjo","Batang",serif', gf: 'Nanum+Myeongjo:wght@400;700;800' },
+  { k: 'gowun', t: '고운바탕', stack: '"Gowun Batang","Batang",serif', gf: 'Gowun+Batang:wght@400;700' },
+]
 export const TEMPLATES: { k: PrintTemplate; t: string; d: string }[] = [
   { k: 'profile', t: '프로필 한 장', d: '이름·소개·이력을 A4 한 장 요약. 강사·위원 소개용' },
   { k: 'table', t: '제출용 표', d: '연도·내용·비고 표. 공공기관·입찰 서류에 첨부' },
   { k: 'brochure', t: '소개서', d: '표지 + 항목별 구성. 외부 발송·미팅용' },
   { k: 'catalog', t: '도록', d: '사진·작품 중심. 이미지를 크게, 설명은 캡션으로' },
 ]
-export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, size: 'M', color: true, cols: 2, showDate: true, subtitle: '' }
+export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', color: true, cols: 2, showDate: true, subtitle: '' }
 /** 꾸러미 내용에 맞는 양식을 먼저 골라 준다 */
 export function suggestTemplate(items: PackItem[]): PrintTemplate {
   const imgs = items.filter((i) => i.kind === 'doc' && isImage(i.file_name)).length
@@ -44,7 +54,8 @@ export async function signImages(items: PackItem[]): Promise<Record<string, stri
 export const unprintable = (items: PackItem[]) => items.filter((i) => i.kind === 'doc' && i.file_path && !isImage(i.file_name))
 
 function css(o: PrintOpts): string {
-  const base = o.size === 'S' ? 11.5 : o.size === 'L' ? 14.5 : 13
+  const base = o.fs
+  const fnt = FONTS.find((x) => x.k === o.font) ?? FONTS[0]
   const ac = o.color ? '#2C6049' : '#222'
   const ac2 = o.color ? '#224B39' : '#111'
   const soft = o.color ? '#EEF4F0' : '#f1f1f1'
@@ -60,7 +71,7 @@ function css(o: PrintOpts): string {
     html{background:#fff}
     body{padding:${mv}mm ${mh}mm;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(${ph}mm - .5mm),rgba(200,60,60,.45) calc(${ph}mm - .5mm),rgba(200,60,60,.45) ${ph}mm);background-origin:content-box;background-clip:border-box}
   }
-  body{font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;font-size:${base}px;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:${fnt.stack};color:#111;font-size:${base}px;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   h1,h2,h3,p,ul{margin:0}
   .pg{padding:0}
   .meta{color:#666;font-size:${base - 1.5}px}
@@ -84,7 +95,6 @@ function css(o: PrintOpts): string {
   .r .t b{font-weight:600} .r .m{color:#666;font-size:${base - 1.5}px}
   .plain li{margin:2px 0}` : ''}
   ${o.template === 'table' ? `
-  body{font-family:"Noto Serif KR","Batang","Malgun Gothic",serif}
   .doc-t{text-align:center;font-size:${base * 1.7}px;font-weight:700;letter-spacing:.3em;margin:0 0 4px}
   .doc-s{text-align:center;color:#444;margin-bottom:14px}
   .sec h2{font-size:${base + 1}px;margin:0 0 4px;padding-left:6px;border-left:4px solid #222}
@@ -186,5 +196,5 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     bodies.forEach((d) => { body += `<div class="sec"><h2>${esc(d.title)}</h2><p>${para(d.body ?? '')}</p></div>` })
   }
   void dateTxt
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css(o)}</style></head><body><div class="pg">${body}</div></body></html>`
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${(FONTS.find((x) => x.k === o.font) ?? FONTS[0]).gf}&display=swap"><title>${esc(title)}</title><style>${css(o)}</style></head><body><div class="pg">${body}</div></body></html>`
 }

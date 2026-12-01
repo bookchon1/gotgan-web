@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { signed, type PackItem } from '../lib/promo'
-import { buildPrintHtml, DEFAULT_OPTS, signImages, suggestTemplate, TEMPLATES, unprintable, type PrintOpts } from '../lib/packPrint'
+import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, unprintable, type PrintOpts } from '../lib/packPrint'
 
 /** 꾸러미 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
 export function PackPreview({ items, title, onClose }: { items: PackItem[]; title: string; onClose: () => void }) {
@@ -50,8 +50,16 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
           <input className="pv-in" value={opts.subtitle} placeholder="예: 2026 ○○ 사업 제출용" onChange={(e) => set('subtitle', e.target.value)} />
           <div className="pv-l">용지</div>
           {seg(opts.landscape, [{ v: false, t: '세로' }, { v: true, t: '가로' }], (v) => set('landscape', v))}
-          <div className="pv-l">글자 크기</div>
-          {seg(opts.size, [{ v: 'S', t: '작게' }, { v: 'M', t: '보통' }, { v: 'L', t: '크게' }], (v) => set('size', v))}
+          <div className="pv-l">글꼴</div>
+          <select className="pv-in" value={opts.font} onChange={(e) => set('font', e.target.value as PrintOpts['font'])}>
+            {FONTS.map((f) => <option key={f.k} value={f.k}>{f.t}</option>)}
+          </select>
+          <div className="pv-l">글자 크기 <b>{opts.fs}</b></div>
+          <div className="pv-fs">
+            <button onClick={() => set('fs', Math.max(9, +(opts.fs - 0.5).toFixed(1)))} aria-label="작게">A−</button>
+            <input type="range" min={9} max={20} step={0.5} value={opts.fs} onChange={(e) => set('fs', Number(e.target.value))} />
+            <button onClick={() => set('fs', Math.min(20, +(opts.fs + 0.5).toFixed(1)))} aria-label="크게">A+</button>
+          </div>
           <div className="pv-l">색상</div>
           {seg(opts.color, [{ v: true, t: '컬러' }, { v: false, t: '흑백' }], (v) => set('color', v))}
           <div className="pv-l">사진 열 수</div>

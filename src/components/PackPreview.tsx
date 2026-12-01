@@ -9,6 +9,9 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
   const [urls, setUrls] = useState<Record<string, string> | null>(null)
   const [links, setLinks] = useState<{ name: string; url: string }[]>([])
   const frame = useRef<HTMLIFrameElement>(null)
+  const fontTouched = useRef(false)
+  // 제출용 표는 명조가 어울려서 처음 한 번만 자동으로 바꿔 준다 (직접 글꼴을 고른 뒤에는 건드리지 않음)
+  const setTpl = (k: PrintOpts['template']) => setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' ? 'myeongjo' : 'gothic' }))
   const set = <K extends keyof PrintOpts>(k: K, v: PrintOpts[K]) => setOpts((o) => ({ ...o, [k]: v }))
 
   useEffect(() => {
@@ -21,7 +24,9 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
     return () => { live = false }
   }, [items])
 
-  const html = useMemo(() => (urls ? buildPrintHtml(items, docTitle || title, opts, urls) : ''), [items, docTitle, title, opts, urls])
+  const built = useMemo(() => (urls ? buildPrintHtml(items, docTitle || title, opts, urls) : ''), [items, docTitle, title, opts, urls])
+  const [html, setHtml] = useState('')
+  useEffect(() => { const t = window.setTimeout(() => setHtml(built), 350); return () => window.clearTimeout(t) }, [built])
   function print() {
     const w = frame.current?.contentWindow
     if (!w) return
@@ -39,7 +44,7 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
           <div className="pv-l">양식</div>
           <div className="pv-tp">
             {TEMPLATES.map((t) => (
-              <button key={t.k} className={opts.template === t.k ? 'on' : ''} onClick={() => set('template', t.k)}>
+              <button key={t.k} className={opts.template === t.k ? 'on' : ''} onClick={() => setTpl(t.k)}>
                 <b>{t.t}</b><small>{t.d}</small>
               </button>
             ))}
@@ -51,7 +56,7 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
           <div className="pv-l">용지</div>
           {seg(opts.landscape, [{ v: false, t: '세로' }, { v: true, t: '가로' }], (v) => set('landscape', v))}
           <div className="pv-l">글꼴</div>
-          <select className="pv-in" value={opts.font} onChange={(e) => set('font', e.target.value as PrintOpts['font'])}>
+          <select className="pv-in" value={opts.font} onChange={(e) => { fontTouched.current = true; set('font', e.target.value as PrintOpts['font']) }}>
             {FONTS.map((f) => <option key={f.k} value={f.k}>{f.t}</option>)}
           </select>
           <div className="pv-l">글자 크기 <b>{opts.fs}</b></div>
@@ -72,11 +77,11 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
               <small>내려받아 각 프로그램(한글·PDF)으로 인쇄하세요.</small>
             </div>
           )}
-          <small className="pv-hint">화면의 빨간 점선은 쪽이 나뉘는 대략의 위치입니다(인쇄에는 나오지 않음). 인쇄하면 쪽마다 위·아래·좌우 여백이 들어갑니다.</small>
+          <small className="pv-hint">실제 A4 쪽(210×297mm) 단위로 나뉘어 보이며, 인쇄 결과와 같습니다. 쪽마다 여백과 쪽 번호가 들어갑니다. 옵션을 바꾸면 잠시 뒤 다시 그려집니다.</small>
           <div className="pv-ft"><button className="pk-b g" onClick={onClose}>닫기</button><button className="pk-b p" onClick={print} disabled={!urls}>인쇄</button></div>
         </div>
         <div className="pv-main">
-          {urls ? <iframe ref={frame} title="미리보기" srcDoc={html} className={`pv-page${opts.landscape ? ' ls' : ''}`} /> : <div className="pv-load">불러오는 중…</div>}
+          {urls && html ? <iframe ref={frame} title="미리보기" srcDoc={html} className="pv-page" /> : <div className="pv-load">불러오는 중…</div>}
         </div>
       </div>
     </div>

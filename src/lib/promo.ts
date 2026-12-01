@@ -51,7 +51,7 @@ export const profileSections = (p: { key: string; kind: string }): string[] =>
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 
 /** 목록 한 줄 (head 는 글로 풀어 쓴 형태, year·title·meta 는 표·디자인용) */
-export interface PackBlock { head: string; body?: string; year?: string; title?: string; meta?: string }
+export interface PackBlock { head: string; body?: string; year?: string; title?: string; meta?: string; /** 필드 목록 양식용: [라벨, 값] */ fields?: [string, string][] }
 
 /** 한 항목을 글로 풀어 쓰기 (인쇄·메일·txt 공통) */
 export function recBlock(sec: string, r: PromoRecord): PackBlock {
@@ -63,7 +63,10 @@ export function recBlock(sec: string, r: PromoRecord): PackBlock {
   else if (sec.startsWith('lab_')) meta.push(r.place)
   const m = meta.filter(Boolean).join(' · ')
   const head = `${r.year ? r.year + '  ' : ''}${r.title}${m ? ` — ${m}` : ''}${r.link ? `\n${r.link}` : ''}`
-  return { head, body: sec === 'work' && r.detail ? r.detail : undefined, year: r.year ?? '', title: r.title, meta: m }
+  const d = secDef(sec)
+  const fields = ([[d.yearL || '연도', r.year], ['명칭', r.title], [d.orgL, r.org], [d.placeL, r.place], [d.detailL, r.detail]] as [string, string | null][])
+    .filter(([l, v]) => l && v && String(v).trim()).map(([l, v]) => [l, String(v)] as [string, string])
+  return { head, body: sec === 'work' && r.detail ? r.detail : undefined, year: r.year ?? '', title: r.title, meta: m, fields }
 }
 
 // ── 꾸러미 항목 ──

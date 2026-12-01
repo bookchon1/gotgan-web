@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { PackPreview } from './PackPreview'
-import { copyPack, mailPack, resolveRefs, toRef, zipPack, type PackItem, type PackRef } from '../lib/promo'
+import { resolveRefs, toRef, type PackItem, type PackRef } from '../lib/promo'
 
 interface SavedPack { id: string; name: string; items: PackRef[]; created_at: string }
 
@@ -70,7 +70,13 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
         <div className="pk-panel">
           <div className="pk-cols">
             <div className="pk-list">
-              <div className="pk-h">선택한 항목 {items.length}개 <span>위아래로 순서를 바꿀 수 있어요</span></div>
+              <div className="pk-h">
+                선택한 항목 {items.length}개 <span>위아래로 순서를 바꿀 수 있어요</span>
+                <span className="pk-hb">
+                  {canSave && <button disabled={!items.length || !!busy} onClick={save}>구성으로 저장</button>}
+                  <button disabled={!items.length || !!busy} onClick={() => { setItems([]); setLoaded(null) }}>모두 해제</button>
+                </span>
+              </div>
               {items.length === 0 && <div className="pk-empty">체크한 항목이 여기에 표시됩니다.</div>}
               {items.map((it, i) => (
                 <div className="pk-row" key={it.key}>
@@ -81,7 +87,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
                   <button title="빼기" onClick={() => setItems(items.filter((x) => x.key !== it.key))}>✕</button>
                 </div>
               ))}
-              {hasFile && <div className="pk-warn">한글(HWP)·PDF 파일은 화면에서 바로 인쇄되지 않습니다. 미리보기 창에서 내려받아 각 프로그램으로 인쇄하세요. 메일에는 첨부 대신 내려받기 링크(7일 유효)가 들어갑니다.</div>}
+              {hasFile && <div className="pk-warn">한글(HWP)·PDF 파일은 화면에서 바로 인쇄되지 않습니다. 내보내기 창에서 내려받아 각 프로그램으로 인쇄하세요. 메일에는 첨부 대신 내려받기 링크(7일 유효)가 들어갑니다.</div>}
             </div>
             <div className="pk-saved">
               <div className="pk-h">저장해 둔 구성</div>
@@ -98,15 +104,10 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
       )}
       <div className="pk-main">
         <button className="pk-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <b>선택 {items.length}</b>{loaded ? <small>{loaded}</small> : null}<span>{open ? '▾' : '▴'}</span>
+          <b>선택 {items.length}개</b>{loaded ? <small>{loaded}</small> : null}<span>{open ? '▾ 목록 닫기' : '▴ 목록 보기'}</span>
         </button>
         <div className="pk-acts">
-          <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => setPreview(true)}>미리보기·인쇄</button>
-          <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => run('mail', () => mailPack(items, title))}>메일</button>
-          <button className="pk-b" disabled={!items.length || !!busy} onClick={() => run('zip', () => zipPack(items, title, (m) => setBusy(m)))}>zip</button>
-          <button className="pk-b" disabled={!items.length || !!busy} onClick={() => run('copy', async () => { alert((await copyPack(items)) ? '글 내용이 복사되었습니다.' : '복사하지 못했습니다.') })}>글 복사</button>
-          {canSave && <button className="pk-b" disabled={!items.length || !!busy} onClick={save}>저장</button>}
-          <button className="pk-b g" disabled={!items.length || !!busy} onClick={() => { setItems([]); setLoaded(null) }}>비우기</button>
+          <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => setPreview(true)}>내보내기</button>
         </div>
         {busy && busy.length > 6 && <span className="pk-busy">{busy}</span>}
       </div>

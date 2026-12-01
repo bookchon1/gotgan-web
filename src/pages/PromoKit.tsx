@@ -60,6 +60,14 @@ export function PromoKit({ canManage, pack, setPack }: {
   const [editText, setEditText] = useState<PromoText | 'new' | null>(null)
   const [editProf, setEditProf] = useState<PromoProfile | 'new' | null>(null)
   const [upMsg, setUpMsg] = useState<string | null>(null)
+  const [drag, setDrag] = useState(false)
+  const [menu, setMenu] = useState(false)
+  useEffect(() => {
+    if (!menu) return
+    const h = () => setMenu(false)
+    window.addEventListener('click', h)
+    return () => window.removeEventListener('click', h)
+  }, [menu])
 
   const profQ = useQuery<PromoProfile[]>(async () => await supabase.from('promo_profiles').select('*').order('sort'), [])
   const recQ = useQuery<PromoRecord[]>(async () => await supabase.from('promo_records').select('*').order('sort').limit(2000), [])
@@ -161,27 +169,45 @@ export function PromoKit({ canManage, pack, setPack }: {
     }
     return parent as string
   }
-  async function uploadTo(names: string[], picked: FileList | null) {
+  /** names: 올릴 폴더 경로. null 이면 사진은 '사진' 폴더, 나머지는 프로필 폴더로 자동 분류. 사진은 올리는 즉시 '사진 01…' 이름을 붙인다 */
+  async function uploadTo(names: string[] | null, picked: FileList | File[] | null) {
     const list = Array.from(picked ?? [])
     if (!list.length || !me) return
+    const groups = new Map<string, { names: string[]; files: File[] }>()
+    for (const f of list) {
+      const nm = names ?? (isImage(f.name) ? ['사진'] : [])
+      const k = nm.join('/')
+      groups.set(k, { names: nm, files: [...(groups.get(k)?.files ?? []), f] })
+    }
     const fails: string[] = []
+    let i = 0
     try {
-      const fid = await ensurePath(names)
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i]
-        setUpMsg(`올리는 중… ${i + 1} / ${list.length}`)
-        try {
-          const title = f.name.replace(/\.[^./]+$/, '') || f.name
-          const { data, error } = await supabase.from('documents')
-            .insert({ title, share_scope: '전사', dept_key: 'promotion', folder_id: fid, owner_id: me.id, updated_at: new Date().toISOString() }).select('id').single()
-          if (error || !data) throw error ?? new Error('등록 실패')
-          const ext = (f.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] ?? 'bin').toLowerCase()
-          const path = `${data.id}/${Date.now()}_${i}.${ext}`
-          const { error: upErr } = await supabase.storage.from('documents').upload(path, f, { upsert: true, contentType: f.type || undefined })
-          if (upErr) { await supabase.from('documents').delete().eq('id', data.id); throw upErr }
-          const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: f.name, file_size: f.size }).eq('id', data.id)
-          if (pErr) throw pErr
-        } catch (e) { fails.push(`${f.name} (${e instanceof Error ? e.message : '실패'})`) }
+      for (const g of groups.values()) {
+        const fid = await ensurePath(g.names)
+        const fname = g.names[g.names.length - 1] ?? '사진'
+        const rx = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const re = new RegExp(`^${rx(fname)} (\\d+)$`)
+        const { data: ex } = await supabase.from('documents').select('title').eq('folder_id', fid)
+        let n = Math.max(0, ...((ex ?? []) as { title: string }[]).map((d) => Number(d.title.trim().match(re)?.[1] ?? 0)))
+        const all = normName(fname) === normName('사진')
+        for (const f of g.files.slice().sort((a, b) => numKey(a.name) - numKey(b.name) || a.name.localeCompare(b.name, 'ko', { numeric: true }))) {
+          i++
+          setUpMsg(`올리는 중… ${i} / ${list.length}`)
+          try {
+            const ext = (f.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] ?? 'bin').toLowerCase()
+            const img = isImage(f.name) && (all || junkName(f.name))
+            const title = img ? `${fname} ${String(++n).padStart(2, '0')}` : f.name.replace(/\.[^./]+$/, '') || f.name
+            const fileName = img ? `${title}.${ext}` : f.name
+            const { data, error } = await supabase.from('documents')
+              .insert({ title, share_scope: '전사', dept_key: 'promotion', folder_id: fid, owner_id: me.id, updated_at: new Date().toISOString() }).select('id').single()
+            if (error || !data) throw error ?? new Error('등록 실패')
+            const path = `${data.id}/${Date.now()}_${i}.${ext}`
+            const { error: upErr } = await supabase.storage.from('documents').upload(path, f, { upsert: true, contentType: f.type || undefined })
+            if (upErr) { await supabase.from('documents').delete().eq('id', data.id); throw upErr }
+            const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: fileName, file_size: f.size }).eq('id', data.id)
+            if (pErr) throw pErr
+          } catch (e) { fails.push(`${f.name} (${e instanceof Error ? e.message : '실패'})`) }
+        }
       }
     } catch (e) { fails.push(e instanceof Error ? e.message : '실패했습니다.') }
     setUpMsg(null)
@@ -196,11 +222,10 @@ export function PromoKit({ canManage, pack, setPack }: {
     setPack(pack.filter((x) => x.key !== `doc:${d.id}`))
     fileQ.reload()
   }
-  const addBtn = (names: string[], text: string, images: boolean) => canManage && (
+  const addBtn = (names: string[] | null) => canManage && (
     <label className="btn txt pk-add" title="여러 개를 한꺼번에 고를 수 있습니다">
-      {text}
-      <input type="file" multiple hidden accept={images ? 'image/*' : undefined}
-        onChange={(e) => { void uploadTo(names, e.target.files); e.target.value = '' }} />
+      ＋ 추가
+      <input type="file" multiple hidden onChange={(e) => { void uploadTo(names, e.target.files); e.target.value = '' }} />
     </label>
   )
   const fileList = (list: FileRow[], target?: string[]) => {
@@ -213,7 +238,7 @@ export function PromoKit({ canManage, pack, setPack }: {
           {list.length > 1 && (
             <label className="pk-all"><input type="checkbox" checked={nSel === list.length} ref={(el) => { if (el) el.indeterminate = nSel > 0 && nSel < list.length }} onChange={(e) => setAllFiles(list, e.target.checked)} /> 전체 선택 <small>({nSel}/{list.length})</small></label>
           )}
-          {target && addBtn(target, '＋ 파일·사진 추가', false)}
+          {target && addBtn(target)}
         </div>
         {imgs.length > 0 && (
           <div className="pk-grid">
@@ -300,7 +325,7 @@ export function PromoKit({ canManage, pack, setPack }: {
         {profiles.map((x) => (
           <button key={x.key} role="tab" aria-selected={x.key === p?.key} className={x.key === p?.key ? 'on' : ''} onClick={() => setCur(x.key)}>{x.name}</button>
         ))}
-        {canManage && <button className="pk-tabadd" onClick={() => setEditProf('new')} title="새 프로필 추가">＋ 프로필</button>}
+        {canManage && <button className="pk-tabadd" onClick={() => setEditProf('new')} title="프로필 추가">＋ 추가</button>}
         <label className="search r" style={{ marginLeft: 'auto' }}>
           <svg className="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
           <input placeholder="이력 검색" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -324,8 +349,13 @@ export function PromoKit({ canManage, pack, setPack }: {
             </div>
             {canManage && (
               <div className="pk-hero-m">
-                <button onClick={() => setEditProf(p)}>프로필 수정</button>
-                {isAdmin && <button className="del" onClick={() => delProfile(p)}>프로필 삭제</button>}
+                <button className="pk-more" aria-label="프로필 메뉴" onClick={() => setMenu(!menu)}>⋯</button>
+                {menu && (
+                  <div className="pk-pop" role="menu">
+                    <button onClick={() => setEditProf(p)}>수정</button>
+                    {isAdmin && <button className="del" onClick={() => delProfile(p)}>삭제</button>}
+                  </div>
+                )}
               </div>
             )}
             {p.kind === 'person' && (
@@ -348,7 +378,7 @@ export function PromoKit({ canManage, pack, setPack }: {
             <section className="pk-card">
               <div className="pk-ch">
                 <h3>홍보글 <small>문장만 골라 쓰기</small></h3>
-                {canManage && <button className="btn txt" onClick={() => setEditText('new')}>＋ 홍보글</button>}
+                {canManage && <button className="btn txt" onClick={() => setEditText('new')}>＋ 추가</button>}
               </div>
               {texts.map((t) => {
                 const sel = !!inPack(`text:${t.id}`)
@@ -359,10 +389,10 @@ export function PromoKit({ canManage, pack, setPack }: {
                       <div className="pk-txt-h"><b>{t.title}</b>{t.starred && <span className="pk-star">★ 대표</span>}</div>
                       <p>{t.body}</p>
                     </div>
-                    <div className="pk-txt-a">
-                      <button onClick={() => copy(t.body)} title="복사">복사</button>
-                      {canManage && <button onClick={() => setEditText(t)}>수정</button>}
-                      {canManage && <button onClick={() => delText(t)}>삭제</button>}
+                    <div className="pk-txt-a pk-ra">
+                      <button onClick={() => copy(t.body)} title="글 복사">⧉</button>
+                      {canManage && <button onClick={() => setEditText(t)} title="수정">✎</button>}
+                      {canManage && <button onClick={() => delText(t)} title="삭제">✕</button>}
                     </div>
                   </div>
                 )
@@ -432,17 +462,19 @@ export function PromoKit({ canManage, pack, setPack }: {
             )
           })}
           {(looseFiles.length > 0 || canManage) && (
-            <section className="pk-card">
+            <section className={`pk-card${drag ? ' pk-drop' : ''}`}
+              onDragOver={(e) => { if (canManage && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false) }}
+              onDrop={(e) => { if (!canManage) return; e.preventDefault(); setDrag(false); void uploadTo(null, e.dataTransfer.files) }}>
               <div className="pk-ch">
                 <h3>자료 파일 <small>{looseFiles.length}개 · 프로필·약력·사진 등</small></h3>
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-                  {canManage && tidy.length > 0 && <button className="btn txt" onClick={tidyNames} title="사진 이름을 폴더이름 01, 02… 로 통일 (부서자료에도 반영)">사진 이름 통일 ({tidy.length})</button>}
-                  {addBtn(['사진'], '＋ 사진 추가', true)}
-                  {addBtn([], '＋ 파일 추가', false)}
+                  {canManage && tidy.length > 0 && <button className="btn txt" onClick={tidyNames} title="이미 올린 사진 이름을 폴더이름 01, 02… 로 한 번에 정리 (부서자료에도 반영)">사진 이름 정리 ({tidy.length})</button>}
+                  {addBtn(null)}
                 </span>
               </div>
               {upMsg && <div className="pk-busy" style={{ margin: '4px 0' }}>{upMsg}</div>}
-              {looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 위 버튼으로 올리세요.</div>}
+              {looseFiles.length === 0 && <div className="pk-empty">아직 없습니다. 「＋ 추가」를 누르거나 파일을 이 카드 위로 끌어다 놓으세요.</div>}
               {Array.from(new Set(looseFiles.map((d) => filesBy.path(d.folder_id).join(' / ')))).sort().map((g) => (
                 <div key={g}>
                   <div className="pk-fg">{g || '(루트)'}</div>

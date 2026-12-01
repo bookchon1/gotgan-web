@@ -1576,3 +1576,20 @@ button.dx-node{gap:0;padding-left:12px}
 .pv-sel{font-family:inherit;font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;width:100%}
 .pv-td{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:3px}
 .pk-note-link{margin:0 0 12px;font-size:13px;color:var(--muted)}.pk-note-link a{color:var(--brand);font-weight:700;text-decoration:underline}
+
+/* 화면 정리: 한 곳으로 모은 동작 */
+.pk-hero-m{position:relative;flex-direction:row;margin-left:auto;align-self:flex-start}
+.pk-hero-m button.pk-more{border:1px solid var(--line);background:none;border-radius:8px;width:32px;height:32px;padding:0;font-size:18px;line-height:1;color:var(--muted);cursor:pointer}
+.pk-pop{position:absolute;right:0;top:36px;z-index:20;min-width:96px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column}
+.pk-pop button,.pk-hero-m .pk-pop button{border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.pk-pop button:hover{background:var(--line-2)}
+.pk-pop button.del{color:#b3261e}
+.pk-card.pk-drop{outline:2px dashed var(--brand);outline-offset:-3px;background:var(--brand-soft)}
+.pk-h .pk-hb{float:right;display:inline-flex;gap:6px}
+.pk-h .pk-hb button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.pk-h .pk-hb button:disabled{opacity:.45;cursor:not-allowed}
+.pv-ex{display:flex;gap:6px;flex-wrap:wrap}
+.pv-ex .pk-b{height:32px;padding:0 12px}
+.pk-txt:hover .pk-txt-a.pk-ra{opacity:1}
+.pk-txt-a.pk-ra{flex-direction:row;opacity:0;transition:opacity .15s}
+@media(max-width:760px){.pk-txt-a.pk-ra{opacity:1}}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { signed, type PackItem } from '../lib/promo'
+import { copyPack, mailPack, signed, zipPack, type PackItem } from '../lib/promo'
 import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, unprintable, type PrintOpts } from '../lib/packPrint'
 
 /** 선택한 자료 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
@@ -9,6 +9,11 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
   const [urls, setUrls] = useState<Record<string, string> | null>(null)
   const [links, setLinks] = useState<{ name: string; url: string }[]>([])
   const frame = useRef<HTMLIFrameElement>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  async function run(fn: () => Promise<void>) {
+    setBusy('처리 중…')
+    try { await fn() } catch (e) { alert(e instanceof Error ? e.message : '실패했습니다.') } finally { setBusy(null) }
+  }
   const fontTouched = useRef(false)
   // 제출용 표·약력서는 명조가 어울려서 처음 한 번만 자동으로 바꿔 준다 (직접 글꼴을 고른 뒤에는 건드리지 않음)
   const setTpl = (k: PrintOpts['template']) => setOpts((o) => ({ ...o, template: k, font: fontTouched.current ? o.font : k === 'table' || k === 'bio' ? 'myeongjo' : 'gothic' }))
@@ -99,8 +104,15 @@ export function PackPreview({ items, title, onClose }: { items: PackItem[]; titl
               <button className="pk-b" onClick={() => { if (window.confirm('직접 수정한 내용이 사라지고 선택한 양식·옵션으로 다시 만듭니다. 계속할까요?')) applyAgain() }}>{stale ? '옵션 적용(수정 내용 초기화)' : '수정 내용 되돌리기'}</button>
             </div>
           )}
+          <div className="pv-l">다른 방법으로 내보내기</div>
+          <div className="pv-ex">
+            <button className="pk-b" disabled={!!busy} onClick={() => run(() => mailPack(items, docTitle || title))}>메일</button>
+            <button className="pk-b" disabled={!!busy} onClick={() => run(() => zipPack(items, docTitle || title, (m) => setBusy(m)))}>zip 받기</button>
+            <button className="pk-b" disabled={!!busy} onClick={() => run(async () => { alert((await copyPack(items)) ? '글 내용이 복사되었습니다.' : '복사하지 못했습니다.') })}>글 복사</button>
+          </div>
+          {busy && <small className="pv-hint">{busy}</small>}
           <small className="pv-hint">실제 A4 쪽(210×297mm) 단위로 보이며 인쇄 결과와 같습니다. 왼쪽 종이의 글을 눌러 바로 고칠 수 있습니다(고친 글은 인쇄에 그대로 반영, 글을 많이 늘리면 쪽 경계를 넘을 수 있음). 옵션을 바꾸면 잠시 뒤 다시 그려집니다.</small>
-          <div className="pv-ft"><button className="pk-b g" onClick={onClose}>닫기</button><button className="pk-b p" onClick={print} disabled={!urls}>인쇄</button></div>
+          <div className="pv-ft"><button className="pk-b g" onClick={onClose}>닫기</button><button className="pk-b p" onClick={print} disabled={!urls}>인쇄·PDF 저장</button></div>
         </div>
         <div className="pv-main">
           {urls && html ? <iframe ref={frame} title="미리보기" srcDoc={html} className="pv-page" /> : <div className="pv-load">불러오는 중…</div>}

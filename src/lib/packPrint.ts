@@ -1,5 +1,5 @@
 // 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
-import { LOGO_H, LOGO_H_W, LOGO_V_W } from './logoData'
+import { LOGO_E_W, LOGO_H, LOGO_H_W, LOGO_V_W } from './logoData'
 import { signed, isImage, secDef, type PackItem } from './promo'
 
 export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
@@ -101,6 +101,10 @@ function css(o: PrintOpts, today: string): string {
   .brandbar{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:2.8mm;margin-bottom:8mm;background:linear-gradient(to right,#C8A42E 0,#C8A42E 18mm,${ac} 18mm,${ac} 100%) left bottom/100% 1.3pt no-repeat}
   .brandbar img{height:6.2mm;width:auto${o.theme === 'mono' ? ';filter:grayscale(1)' : ''}}
   .brandbar .bl{text-align:right;font-size:7pt;letter-spacing:.22em;color:#8a8a8a;line-height:1.5;text-transform:uppercase}
+  .att table{width:100%;border-collapse:collapse;font-size:.92em}
+  .att th{background:${soft};color:${ac2};text-align:left;font-weight:700;padding:1.4mm 3mm;border:.5pt solid ${line}}
+  .att td{padding:1.4mm 3mm;border:.5pt solid ${line};vertical-align:top}
+  .att td.n{width:11%;text-align:center;color:#666}
   .meta{color:#6b6b6b;font-size:.86em}
   .m{color:#6b6b6b;font-size:.86em}
   h2{break-after:avoid;page-break-after:avoid}
@@ -140,7 +144,7 @@ function css(o: PrintOpts, today: string): string {
   .gal img{max-width:100%;max-height:100%;object-fit:contain;display:block}
   .gal figcaption{font-size:.82em;color:#444;margin-top:1.2mm;line-height:1.35}
   ${o.template === 'profile' ? `
-  .head{display:flex;gap:6mm;align-items:flex-start;border-top:3.2pt solid ${ac};padding-top:5mm;margin-bottom:6mm}
+  .head{display:flex;gap:6mm;align-items:flex-start;padding-top:1mm;margin-bottom:6mm}
   .head .nm{font-size:2.35em;font-weight:800;line-height:1.1;color:${ac2};letter-spacing:.01em}
   .head .sub{margin-top:2.2mm;font-size:1.08em;color:#222}
   .head .tags{margin-top:2.5mm}
@@ -184,7 +188,7 @@ function css(o: PrintOpts, today: string): string {
   .foot{margin-top:9mm;text-align:right;line-height:1.9;color:#222}
   .foot b{font-size:1.08em;letter-spacing:.06em}` : ''}
   ${o.template === 'card' ? `
-  .doc-t{font-size:1.9em;font-weight:800;color:${ac2};border-top:3.2pt solid ${ac};padding-top:4mm;margin-bottom:1.5mm}
+  .doc-t{font-size:1.9em;font-weight:800;color:${ac2};padding-top:0;margin-bottom:1.5mm}
   .doc-s{color:#555;margin-bottom:5mm}
   .crow{display:flex;gap:3.2mm;margin-bottom:3.2mm;break-inside:avoid;page-break-inside:avoid}
   .card{flex:1 1 0;min-width:0}
@@ -195,7 +199,7 @@ function css(o: PrintOpts, today: string): string {
   .card p{margin-top:1.4mm;font-size:.88em;color:#444;line-height:1.5}` : ''}
 
   ${o.template === 'timeline' ? `
-  .doc-t{font-size:1.9em;font-weight:800;color:${ac2};border-top:3.2pt solid ${ac};padding-top:4mm;margin-bottom:1.5mm}
+  .doc-t{font-size:1.9em;font-weight:800;color:${ac2};padding-top:0;margin-bottom:1.5mm}
   .doc-s{color:#555;margin-bottom:5mm}
   .tl-row{display:flex;break-inside:avoid;page-break-inside:avoid}
   .tl-y{flex:none;width:25mm;white-space:nowrap;text-align:right;padding-right:4.6mm;font-weight:700;color:${ac};font-variant-numeric:tabular-nums}
@@ -233,17 +237,17 @@ function css(o: PrintOpts, today: string): string {
   table.ps .cap b{margin-right:2mm}
   .foot{margin-top:7mm;text-align:right;color:#222;line-height:1.9}` : ''}
   ${o.template === 'brochure' || o.template === 'catalog' ? `
-  .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '20mm 26mm 16mm' : '26mm 24mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
-  .cover::before{content:"";position:absolute;right:${o.landscape ? 26 : 24}mm;top:0;width:.6pt;height:${o.landscape ? 38 : 52}mm;background:#C8A42E}
-  .cover .lg{display:block;width:${o.landscape ? 74 : 36}mm;height:auto;position:relative}
-  .cover .ey{font-size:.8em;letter-spacing:.32em;color:#D9BC5A;font-weight:600;margin-bottom:4mm}
-  .cover .ck{position:absolute;right:${o.landscape ? 26 : 24}mm;top:${o.landscape ? 44 : 58}mm;font-size:7pt;letter-spacing:.3em;color:rgba(255,255,255,.55);writing-mode:vertical-rl}
-  .cover .mid{margin:auto 0;position:relative}
-  .cover .bar{width:16mm;height:2.4pt;background:#C8A42E;margin:0 0 9mm}
-  .cover .s2{font-size:.95em;margin-top:1.5mm;color:rgba(255,255,255,.62)}
-  .cover h1{font-size:${o.landscape ? 3.2 : 3.6}em;line-height:1.24;font-weight:800;margin:0 0 5mm;letter-spacing:.005em;max-width:86%}
-  .cover .s{font-size:1.15em;color:rgba(255,255,255,.82);font-weight:400}
-  .cover .d{font-size:.82em;color:rgba(255,255,255,.7);line-height:1.8;border-top:.5pt solid rgba(255,255,255,.28);padding-top:4mm;display:flex;justify-content:space-between;position:relative}
+  .cover{page:cover;height:${phh - 0.6}mm;background:${ac2};color:#fff;padding:${o.landscape ? '22mm 28mm 16mm' : '28mm 26mm 18mm'};display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .cover .wm{position:absolute;${o.landscape ? 'right:-18mm;top:50%;margin-top:-82mm;width:164mm' : 'right:-34mm;bottom:34mm;width:150mm'};height:auto;opacity:.05}
+  .cover .lg{display:block;width:${o.landscape ? 78 : 44}mm;height:auto;position:relative}
+  .cover .mid{margin-top:auto;position:relative;padding-bottom:${o.landscape ? 18 : 30}mm}
+  .cover .ey{font-size:.82em;letter-spacing:.34em;color:#D9BC5A;font-weight:600;display:flex;align-items:center;gap:4mm;margin-bottom:7mm}
+  .cover .ey::before{content:"";width:12mm;height:1.4pt;background:#C8A42E}
+  .cover .bar{display:none}
+  .cover h1{font-size:${o.landscape ? 3.8 : 4.4}em;line-height:1.15;font-weight:700;margin:0 0 6mm;letter-spacing:.02em;max-width:92%}
+  .cover .s{font-size:1.2em;color:rgba(255,255,255,.88);font-weight:400;letter-spacing:.02em}
+  .cover .s2{font-size:.98em;margin-top:1.8mm;color:rgba(255,255,255,.6)}
+  .cover .d{font-size:.8em;color:rgba(255,255,255,.62);line-height:1.8;border-top:.6pt solid #C8A42E;padding-top:4mm;display:flex;justify-content:space-between;position:relative;letter-spacing:.04em}
   .sec{margin-top:8mm}
   .after{counter-reset:page 1}
   .sec h2{font-size:1.3em;letter-spacing:.02em;color:${ac2};border:0;padding:0 0 2mm;margin-bottom:3mm;border-bottom:.6pt solid ${line}}
@@ -261,7 +265,7 @@ const nrm = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
 function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () => ''): string {
   const rows = it.blocks
   const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
-  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}</span></div>`
+  const line0 = (b: (typeof rows)[number]) => `<div class="r"><span class="y">${esc(b.year ?? '')}</span><span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
   const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>
@@ -404,7 +408,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
     const label = o.template === 'catalog' ? '작품 도록' : nameLine ? '인물 소개서' : '소개서'
     const h1 = generic && nameLine ? nameLine : title
     const subs = generic && nameLine ? [roleLine, o.subtitle] : [nameLine, roleLine, o.subtitle]
-    body += `<div class="cover"><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="mid"><div class="ey">${esc(label)}</div><div class="bar"></div><h1>${esc(h1)}</h1>${subs.filter(Boolean).map((x, k) => `<div class="s${k ? ' s2' : ''}">${esc(x)}</div>`).join('') || `<div class="s">${ORG}</div>`}</div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
+    body += `<div class="cover"><img class="wm" src="${LOGO_E_W}" alt=""><img class="lg" src="${o.landscape ? LOGO_H_W : LOGO_V_W}" alt="${ORG}"><div class="mid"><div class="ey">${esc(label)}</div><div class="bar"></div><h1>${esc(h1)}</h1>${subs.filter(Boolean).map((x, k) => `<div class="s${k ? ' s2' : ''}">${esc(x)}</div>`).join('') || `<div class="s">${ORG}</div>`}</div><div class="d"><span>${ORG}</span><span>${o.showDate ? today : ''}</span></div></div>`
     body += '<div class="after">'
     const intro1 = intro ? `<p style="margin-bottom:2mm">${para(intro.text)}</p>` : ''
     if (intro || texts.length) body += `<div class="sec" style="margin-top:0"><h2>${esc(nameLine ? `${nameLine} 소개` : '소개')}</h2>${intro1}${texts.map((t) => `<div class="txt"><p>${para(t.text)}</p></div>`).join('')}</div>`
@@ -416,6 +420,13 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
       if (imgs.length) body += `<div class="sec new"><h2>사진·자료</h2>${gallery(imgs)}</div>`
     }
     body += '</div>'
+  }
+  // HWP·PDF 처럼 화면에서 인쇄할 수 없는 파일도 선택했다면 문서 끝에 목록으로 남긴다
+  const att = unprintable(items) as Extract<PackItem, { kind: 'doc' }>[]
+  if (att.length) {
+    const sect = `<div class="sec att"><h2>첨부 자료 <small>${att.length}</small></h2><table><thead><tr><th style="width:11%">번호</th><th>파일명</th><th style="width:24%">구분</th></tr></thead><tbody>${att.map((d, i) => `<tr><td class="n">${i + 1}</td><td>${esc(d.file_name ?? d.title)}</td><td>${esc(d.folder ?? '')}</td></tr>`).join('')}</tbody></table><p class="meta" style="margin-top:2mm">※ 위 파일은 원본 파일(한글·PDF)이라 이 문서에는 인쇄되지 않습니다.</p></div>`
+    if (o.template === 'brochure' || o.template === 'catalog') body = body.replace(/<\/div>$/, sect + '</div>')
+    else body += sect
   }
   const gf = (FONTS.find((x) => x.k === o.font) ?? FONTS[0]).gf
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${gf}&display=swap"><style>${css(o, today)}</style><script>window.PagedConfig={auto:true,after:function(){document.querySelectorAll('.pagedjs_page_content').forEach(function(e){e.setAttribute('contenteditable','true');e.setAttribute('spellcheck','false')});var d=false;document.addEventListener('input',function(){if(!d){d=true;parent.postMessage({pv:'dirty'},'*')}});document.addEventListener('paste',function(ev){ev.preventDefault();var t=(ev.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});parent.postMessage({pv:'ready'},'*')}}</script><script src="https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.polyfill.js"></script></head><body>${body}</body></html>`

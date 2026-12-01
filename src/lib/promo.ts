@@ -56,11 +56,11 @@ export interface PackBlock { head: string; body?: string; year?: string; title?:
 /** 한 항목을 글로 풀어 쓰기 (인쇄·메일·txt 공통) */
 export function recBlock(sec: string, r: PromoRecord): PackBlock {
   const meta: (string | null)[] = []
-  if (sec === 'work') meta.push(r.place ? (/^[\d.*\s]+$/.test(r.place) ? `${r.place}cm` : r.place) : null, r.org)
-  else if (sec === 'cert' || sec === 'edu' || sec === 'award') meta.push(r.org, r.detail)
-  else if (sec === 'exhibit') meta.push(r.org, r.place)
+  const cm = r.place ? (/^[\d.*\s]+$/.test(r.place) ? `${r.place}cm` : r.place) : null
+  if (sec === 'work') meta.push(cm, r.org)
   else if (sec === 'lecture') meta.push(r.detail, r.org, r.place)
-  else if (sec.startsWith('lab_')) meta.push(r.place)
+  else if (sec.startsWith('lab_')) meta.push(r.place, r.org, r.detail)
+  else meta.push(r.org, r.place, r.detail) // 학력·수료·수상·전시 등: 입력된 기관·장소·내용을 모두 보여준다
   const m = meta.filter(Boolean).join(' · ')
   const head = `${r.year ? r.year + '  ' : ''}${r.title}${m ? ` — ${m}` : ''}${r.link ? `\n${r.link}` : ''}`
   const d = secDef(sec)

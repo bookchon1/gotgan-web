@@ -47,7 +47,7 @@ function Thumb({ path, alt }: { path: string; alt: string }) {
   return <div className="pk-img" ref={ref}>{url ? <img src={url} alt={alt} loading="lazy" decoding="async" /> : <span>…</span>}</div>
 }
 
-/** 홍보 부서자료 — 프로필·홍보글·이력. 체크하면 꾸러미에 담김 */
+/** 홍보 부서자료 — 프로필·홍보글·이력. 체크해서 선택 */
 export function PromoKit({ canManage, pack, setPack }: {
   canManage: boolean; pack: PackItem[]; setPack: (v: PackItem[]) => void
 }) {
@@ -332,7 +332,7 @@ export function PromoKit({ canManage, pack, setPack }: {
               <div className="pk-hero-a">
                 <label className={`pk-pick${introSel ? ' on' : ''}`}>
                   <input type="checkbox" checked={!!introSel} onChange={() => toggle(introItem(p, priv, false))} />
-                  <span>소개 담기</span>
+                  <span>소개 포함</span>
                 </label>
                 {isAdmin && introSel && (
                   <label className="pk-pick sub">
@@ -388,7 +388,7 @@ export function PromoKit({ canManage, pack, setPack }: {
                 <div className="pk-ch">
                   <label className="pk-cb"><input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = !allOn && selIds.size > 0 }} onChange={() => toggleAll(sk, all)} disabled={!all.length} /></label>
                   <button className="pk-sh" onClick={() => setOpenSec({ ...openSec, [sk]: !open })} aria-expanded={open}>
-                    <h3>{def.t} <small>{q && shown.length !== all.length ? `${shown.length} / ${all.length}` : all.length}건{selIds.size ? ` · ${selIds.size} 담김` : ''}</small></h3>
+                    <h3>{def.t} <small>{q && shown.length !== all.length ? `${shown.length} / ${all.length}` : all.length}건{selIds.size ? ` · ${selIds.size} 선택` : ''}</small></h3>
                     <span>{open ? '접기 ▾' : '펼치기 ▸'}</span>
                   </button>
                   {canManage && <button className="btn txt" onClick={() => setEditRec({ rec: null, section: sk })}>＋ 추가</button>}

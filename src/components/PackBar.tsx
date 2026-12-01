@@ -8,7 +8,7 @@ interface SavedPack { id: string; name: string; items: PackRef[]; created_at: st
 
 const KIND_LABEL: Record<PackItem['kind'], string> = { doc: '파일', text: '글', sec: '목록', intro: '소개' }
 
-/** 화면 아래에 떠 있는 꾸러미 막대: 담은 항목을 인쇄·메일·zip·저장 */
+/** 화면 아래에 떠 있는 선택 막대: 고른 항목을 인쇄·메일·zip·저장 */
 export function PackBar({ deptKey, items, setItems, canSave }: {
   deptKey: string; items: PackItem[]; setItems: (v: PackItem[]) => void; canSave: boolean
 }) {
@@ -41,7 +41,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
     setItems(next)
   }
   async function save() {
-    const name = window.prompt('꾸러미 이름 (예: 교육 강사 소개용)', loaded ?? '')?.trim()
+    const name = window.prompt('구성 이름 (예: 교육 강사 소개용)', loaded ?? '')?.trim()
     if (!name) return
     const { error } = await supabase.from('doc_packs').insert({ dept_key: deptKey, name, items: items.map(toRef), created_by: me?.id ?? null })
     if (error) { alert(error.message); return }
@@ -57,7 +57,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
     })
   }
   async function delPack(p: SavedPack) {
-    if (!window.confirm(`'${p.name}' 꾸러미를 삭제하시겠습니까?`)) return
+    if (!window.confirm(`'${p.name}' 구성을 삭제하시겠습니까?`)) return
     const { error } = await supabase.from('doc_packs').delete().eq('id', p.id)
     if (error) { alert(error.message); return }
     await loadSaved()
@@ -65,13 +65,13 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
 
   if (!items.length && !saved.length) return null
   return (
-    <div className={`pk-bar${open ? ' open' : ''}`} role="region" aria-label="꾸러미">
+    <div className={`pk-bar${open ? ' open' : ''}`} role="region" aria-label="선택한 자료">
       {open && (
         <div className="pk-panel">
           <div className="pk-cols">
             <div className="pk-list">
-              <div className="pk-h">담은 항목 {items.length}개 <span>위아래로 순서를 바꿀 수 있어요</span></div>
-              {items.length === 0 && <div className="pk-empty">체크한 항목이 여기에 담깁니다.</div>}
+              <div className="pk-h">선택한 항목 {items.length}개 <span>위아래로 순서를 바꿀 수 있어요</span></div>
+              {items.length === 0 && <div className="pk-empty">체크한 항목이 여기에 표시됩니다.</div>}
               {items.map((it, i) => (
                 <div className="pk-row" key={it.key}>
                   <span className={`pk-tag ${it.kind}`}>{KIND_LABEL[it.kind]}</span>
@@ -84,7 +84,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
               {hasFile && <div className="pk-warn">한글(HWP)·PDF 파일은 화면에서 바로 인쇄되지 않습니다. 미리보기 창에서 내려받아 각 프로그램으로 인쇄하세요. 메일에는 첨부 대신 내려받기 링크(7일 유효)가 들어갑니다.</div>}
             </div>
             <div className="pk-saved">
-              <div className="pk-h">저장해 둔 꾸러미</div>
+              <div className="pk-h">저장해 둔 구성</div>
               {saved.length === 0 && <div className="pk-empty">아직 없습니다.</div>}
               {saved.map((p) => (
                 <div className="pk-sv" key={p.id}>
@@ -98,7 +98,7 @@ export function PackBar({ deptKey, items, setItems, canSave }: {
       )}
       <div className="pk-main">
         <button className="pk-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <b>꾸러미 {items.length}</b>{loaded ? <small>{loaded}</small> : null}<span>{open ? '▾' : '▴'}</span>
+          <b>선택 {items.length}</b>{loaded ? <small>{loaded}</small> : null}<span>{open ? '▾' : '▴'}</span>
         </button>
         <div className="pk-acts">
           <button className="pk-b p" disabled={!items.length || !!busy} onClick={() => setPreview(true)}>미리보기·인쇄</button>

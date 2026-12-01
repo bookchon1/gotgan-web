@@ -87,7 +87,7 @@ export default function Documents() {
   return <DocsShell key={area} area={area} label={areaInfo.label} />
 }
 
-/** 부서자료 껍데기: 고른 항목(꾸러미)을 아래 막대에서 인쇄·메일·zip 으로 내보낸다 */
+/** 부서자료 껍데기: 고른 항목을 아래 막대에서 인쇄·메일·zip 으로 내보낸다 */
 function DocsShell({ area, label }: { area: string; label: string }) {
   const { me } = useAuth()
   const canManage = me?.role === 'admin' || (!!me?.dept_key && me.dept_key === area)
@@ -375,7 +375,7 @@ function DeptDocs({ area, label, tabs, pack, setPack }: { area: string; label: s
             <table className="dx-tbl">
               <thead>
                 <tr>
-                  <th style={{ width: 34 }} title="꾸러미에 담기"></th>
+                  <th style={{ width: 34 }} title="선택"></th>
                   <th>이름</th>
                   <th>유형</th>
                   <th>첨부</th>
@@ -419,7 +419,7 @@ function DeptDocs({ area, label, tabs, pack, setPack }: { area: string; label: s
                   list.map((d) => (
                     <tr key={d.id} onClick={() => setDetail(d)} style={{ cursor: 'pointer' }} {...dnd.drag('doc', d.id, canEdit(d))}>
                       <td onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" className="pk-chk" aria-label="꾸러미에 담기" checked={pack.some((x) => x.key === `doc:${d.id}`)}
+                        <input type="checkbox" className="pk-chk" aria-label="선택" checked={pack.some((x) => x.key === `doc:${d.id}`)}
                           onChange={() => setPack(pack.some((x) => x.key === `doc:${d.id}`) ? pack.filter((x) => x.key !== `doc:${d.id}`) : [...pack, docItem(d)])} />
                       </td>
                       <td>

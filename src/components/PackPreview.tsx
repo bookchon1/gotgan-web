@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { signed, type PackItem } from '../lib/promo'
 import { buildPrintHtml, DEFAULT_OPTS, FONTS, signImages, suggestTemplate, TEMPLATES, unprintable, type PrintOpts } from '../lib/packPrint'
 
-/** 꾸러미 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
+/** 선택한 자료 미리보기·인쇄: 왼쪽에서 양식·옵션을 고르면 오른쪽에 A4 결과가 바로 보인다 */
 export function PackPreview({ items, title, onClose }: { items: PackItem[]; title: string; onClose: () => void }) {
   const [opts, setOpts] = useState<PrintOpts>(() => ({ ...DEFAULT_OPTS, template: suggestTemplate(items) }))
   const [docTitle, setDocTitle] = useState(title)

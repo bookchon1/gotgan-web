@@ -1,4 +1,4 @@
-// 홍보 부서자료 — 프로필·홍보글·이력 데이터 형식과 꾸러미(인쇄·메일·zip) 출력 도구
+// 홍보 부서자료 — 프로필·홍보글·이력 데이터 형식과 내보내기(인쇄·메일·zip) 출력 도구
 import { zipSync, strToU8 } from 'fflate'
 import { supabase } from './supabase'
 
@@ -69,7 +69,7 @@ export function recBlock(sec: string, r: PromoRecord): PackBlock {
   return { head, body: sec === 'work' && r.detail ? r.detail : undefined, year: r.year ?? '', title: r.title, meta: m, fields }
 }
 
-// ── 꾸러미 항목 ──
+// ── 선택 항목 ──
 export type PackItem =
   | { key: string; kind: 'doc'; id: string; title: string; file_path: string | null; file_name: string | null; body: string | null }
   | { key: string; kind: 'text'; id: string; title: string; text: string }
@@ -117,7 +117,7 @@ export function docItem(d: { id: string; title: string; file_path: string | null
   return { key: `doc:${d.id}`, kind: 'doc', id: d.id, title: d.title, file_path: d.file_path, file_name: d.file_name, body: d.body }
 }
 
-/** 저장해 둔 꾸러미를 지금 데이터로 다시 불러오기 */
+/** 저장해 둔 구성을 지금 데이터로 다시 불러오기 */
 export async function resolveRefs(refs: PackRef[], isAdmin: boolean): Promise<PackItem[]> {
   const profiles = ((await supabase.from('promo_profiles').select('*')).data ?? []) as PromoProfile[]
   const pf = (k: string) => profiles.find((p) => p.key === k)
@@ -221,7 +221,7 @@ export async function zipPack(items: PackItem[], title: string, onProgress?: (m:
   const blob = new Blob([zip as BlobPart], { type: 'application/zip' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `${title.replace(/[\\/:*?"<>|]/g, '_') || '꾸러미'}.zip`
+  a.download = `${title.replace(/[\\/:*?"<>|]/g, '_') || '홍보자료'}.zip`
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }

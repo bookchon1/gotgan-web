@@ -1,4 +1,4 @@
-// 꾸러미 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
+// 인쇄 디자인 — 용도별 양식(프로필 한 장 / 제출용 표 / 소개서 / 도록)
 import { signed, isImage, type PackItem } from './promo'
 
 export type PrintTemplate = 'profile' | 'brochure' | 'card' | 'press' | 'table' | 'fields' | 'timeline' | 'bio' | 'catalog' | 'sheet'
@@ -34,7 +34,7 @@ export const TEMPLATES: { g: string; k: PrintTemplate; t: string; d: string }[] 
   { g: '사진·도록', k: 'sheet', t: '사진 대지', d: '사진과 설명 칸을 표로. 증빙·결과보고서 첨부용' },
 ]
 export const DEFAULT_OPTS: PrintOpts = { template: 'profile', landscape: false, fs: 13, font: 'gothic', color: true, cols: 2, showDate: true, subtitle: '' }
-/** 꾸러미 내용에 맞는 양식을 먼저 골라 준다 */
+/** 선택한 내용에 맞는 양식을 먼저 골라 준다 */
 export function suggestTemplate(items: PackItem[]): PrintTemplate {
   const imgs = items.filter((i) => i.kind === 'doc' && isImage(i.file_name)).length
   const secs = items.filter((i) => i.kind === 'sec').length
@@ -46,7 +46,7 @@ export function suggestTemplate(items: PackItem[]): PrintTemplate {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const para = (s: string) => esc(s).replace(/\n/g, '<br>')
 
-/** 꾸러미 이미지의 임시 주소 (미리보기·인쇄용, 1시간) */
+/** 선택한 이미지의 임시 주소 (미리보기·인쇄용, 1시간) */
 export async function signImages(items: PackItem[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   await Promise.all(items.map(async (it) => {
@@ -254,7 +254,7 @@ function secRows(it: Sec, o: PrintOpts): string {
   return rows.map(line).join('')
 }
 
-/** 꾸러미 → 인쇄용 HTML (한 문서, A4 쪽 나눔은 paged.js 가 처리). urls 는 signImages 결과 */
+/** 선택한 자료 → 인쇄용 HTML (한 문서, A4 쪽 나눔은 paged.js 가 처리). urls 는 signImages 결과 */
 export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, urls: Record<string, string>): string {
   const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
   const intro = items.find((i) => i.kind === 'intro') as Extract<PackItem, { kind: 'intro' }> | undefined
@@ -330,7 +330,7 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
       const trs: string[] = []
       for (let i = 0; i < cells.length; i += o.cols) trs.push(`<tr>${cells.slice(i, i + o.cols).join('')}</tr>`)
       body += `<table class="ps"><tbody>${trs.join('')}</tbody></table>`
-    } else body += '<p class="meta">꾸러미에 담은 사진이 없습니다.</p>'
+    } else body += '<p class="meta">선택한 사진이 없습니다.</p>'
     body += `<div class="foot">${o.showDate ? `${today}<br>` : ''}<b>${ORG}</b></div>`
   } else {
     // 소개서·도록: 전면 표지 + 본문

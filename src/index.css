@@ -1437,7 +1437,7 @@ button.dx-node{gap:0;padding-left:12px}
 .dx-tbl tr[draggable=true]{-webkit-user-drag:element}
 .dx-up{margin:0 0 10px;padding:9px 12px;border-radius:9px;background:var(--brand-soft);color:var(--brand-ink);font-size:13px;font-weight:700}
 
-/* ===== 홍보 부서자료: 프로필·이력 + 꾸러미 (pk) ===== */
+/* ===== 홍보 부서자료: 프로필·이력 + 선택·내보내기 (pk) ===== */
 .pk-top,.pk-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
 .pk-top button,.pk-tabs button{height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font:inherit;font-size:13.5px;cursor:pointer}
 .pk-top button.on,.pk-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
@@ -1488,7 +1488,7 @@ button.dx-node{gap:0;padding-left:12px}
 @media (max-width:860px){.pk-bar{left:0}}
 @media (max-width:760px){.pk-ra{opacity:1}.pk-yr{width:56px}}
 
-/* 꾸러미 막대 */
+/* 선택 막대 */
 .pk-bar{position:fixed;left:238px;right:0;bottom:0;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:0 12px 12px}
 .pk-bar>*{pointer-events:auto}
 .pk-main{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:920px;width:100%;background:var(--surface);border:1px solid var(--brand);border-radius:14px;padding:8px 10px;box-shadow:var(--shadow)}
@@ -1523,7 +1523,7 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-fs{margin-left:auto;font-size:12px;opacity:.6;white-space:nowrap}
 .pk-fg{margin:10px 0 2px;font-size:12px;font-weight:600;opacity:.7}
 
-/* 꾸러미 미리보기·인쇄 */
+/* 미리보기·인쇄 */
 .pv{background:var(--surface);border-radius:14px;width:min(1180px,96vw);height:92vh;display:flex;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
 .pv-side{order:2;width:290px;flex:none;border-left:1px solid var(--line);padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .pv-hd{display:flex;align-items:center;font-size:15px}

@@ -114,8 +114,10 @@ function css(o: PrintOpts, today: string): string {
   .r .y{flex:none;min-width:3.7em;color:${ac};font-weight:700;font-variant-numeric:tabular-nums}
   .r .t b{font-weight:600}
   .r .t .m,.item .m{margin-left:2mm}
-  .gal{display:block;margin:2mm -1.5mm 0;font-size:0}
-  .gal figure{display:inline-block;vertical-align:top;width:${(100 / o.cols).toFixed(3)}%;padding:0 1.5mm 3.5mm;break-inside:avoid;page-break-inside:avoid;font-size:${base}px}
+  .gal{margin:2mm 0 0}
+  .grow{display:flex;gap:3mm;margin-bottom:3.5mm;break-inside:avoid;page-break-inside:avoid}
+  .gal figure{flex:1 1 0;min-width:0}
+  .gal figure.e{visibility:hidden}
   .gal .im{height:${gh}mm;background:${soft};display:flex;align-items:center;justify-content:center;overflow:hidden}
   .gal img{max-width:100%;max-height:100%;object-fit:contain;display:block}
   .gal figcaption{font-size:.82em;color:#444;margin-top:1.2mm;line-height:1.35}
@@ -158,9 +160,9 @@ function css(o: PrintOpts, today: string): string {
   ${o.template === 'card' ? `
   .doc-t{font-size:1.9em;font-weight:800;color:${ac2};border-top:3.2pt solid ${ac};padding-top:4mm;margin-bottom:1.5mm}
   .doc-s{color:#555;margin-bottom:5mm}
-  .cards{font-size:0;margin:0 -1.6mm}
-  .card{display:inline-block;vertical-align:top;width:50%;padding:0 1.6mm 3.2mm;font-size:${base}px;break-inside:avoid;page-break-inside:avoid}
-  .card>div{border:.6pt solid ${line};border-top:2.4pt solid ${ac};border-radius:0 0 3px 3px;padding:2.6mm 3.2mm 2.8mm;min-height:19mm;background:#fff}
+  .crow{display:flex;gap:3.2mm;margin-bottom:3.2mm;break-inside:avoid;page-break-inside:avoid}
+  .card{flex:1 1 0;min-width:0}
+  .card>div{height:100%;border:.6pt solid ${line};border-top:2.4pt solid ${ac};border-radius:0 0 3px 3px;padding:2.6mm 3.2mm 2.8mm;min-height:19mm;background:#fff}
   .card .y{display:inline-block;color:${ac};font-weight:800;font-size:.85em;letter-spacing:.03em}
   .card .tt{font-weight:700;line-height:1.38;margin-top:.4mm}
   .card .m{margin-top:.8mm}
@@ -236,7 +238,7 @@ function secRows(it: Sec, o: PrintOpts): string {
     return rows.map((b, i) => `<div class="fr"><span class="no">${String(i + 1).padStart(2, '0')}</span><table class="f"><tbody>${(b.fields?.length ? b.fields : [['명칭', b.title ?? b.head] as [string, string]]).map(([l, v]) => `<tr><th>${esc(l)}</th><td>${para(v)}</td></tr>`).join('')}</tbody></table></div>`).join('')
   }
   if (o.template === 'card') {
-    return `<div class="cards">${rows.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}</div></div>`).join('')}</div>`
+    return `<div class="cards">${Array.from({ length: Math.ceil(rows.length / 2) }, (_, i) => rows.slice(i * 2, i * 2 + 2)).map((pair) => `<div class="crow">${pair.map((b) => `<div class="card"><div>${b.year ? `<span class="y">${esc(b.year)}</span>` : ''}<div class="tt">${esc(b.title ?? b.head)}</div>${b.meta ? `<div class="m">${esc(b.meta)}</div>` : ''}${b.body ? `<p>${para(b.body)}</p>` : ''}</div></div>`).join('')}${pair.length < 2 ? '<div class="card"></div>' : ''}</div>`).join('')}</div>`
   }
   if (o.template === 'timeline') {
     return rows.map((b) => `<div class="tl-row"><div class="tl-y">${esc(b.year ?? '')}</div><div class="tl-c"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${esc(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</div></div>`).join('')
@@ -264,7 +266,8 @@ export function buildPrintHtml(items: PackItem[], title: string, o: PrintOpts, u
   const imgs = docs.filter((d) => urls[d.key])
   const bodies = docs.filter((d) => d.body)
   const fig = (d: (typeof docs)[number]) => `<figure><div class="im"><img src="${urls[d.key]}" alt=""></div><figcaption>${esc(d.title)}</figcaption></figure>`
-  const gallery = (list: typeof docs) => (list.length ? `<div class="gal">${list.map(fig).join('')}</div>` : '')
+  const chunk = <T,>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
+  const gallery = (list: typeof docs) => (list.length ? `<div class="gal">${chunk(list.map(fig), o.cols).map((r) => `<div class="grow">${r.join('')}${'<figure class="e"></figure>'.repeat(o.cols - r.length)}</div>`).join('')}</div>` : '')
   const introLines = intro ? intro.text.split('\n').map((l) => l.split(/\s{2,}/)) : []
   const nameLine = introLines.find((l) => l[0] === '성명')?.[1] ?? ''
   const roleLine = introLines.find((l) => l[0] === '소속·직함')?.[1] ?? ''

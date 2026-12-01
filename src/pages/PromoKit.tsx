@@ -48,6 +48,11 @@ function Thumb({ path, alt }: { path: string; alt: string }) {
 }
 
 /** 홍보 부서자료 — 프로필·홍보글·이력. 체크해서 선택 */
+const sv = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+const IcoEdit = () => <svg {...sv}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+const IcoDel = () => <svg {...sv}><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
+const IcoCopy = () => <svg {...sv}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+
 export function PromoKit({ canManage, pack, setPack }: {
   canManage: boolean; pack: PackItem[]; setPack: (v: PackItem[]) => void
 }) {
@@ -455,9 +460,9 @@ export function PromoKit({ canManage, pack, setPack }: {
                       <p>{t.body}</p>
                     </div>
                     <div className="pk-txt-a pk-ra">
-                      <button onClick={() => copy(t.body)} title="글 복사">⧉</button>
-                      {canManage && <button onClick={() => setEditText(t)} title="수정">✎</button>}
-                      {canManage && <button onClick={() => delText(t)} title="삭제">✕</button>}
+                      <button onClick={() => copy(t.body)} title="글 복사" aria-label="글 복사"><IcoCopy /></button>
+                      {canManage && <button onClick={() => setEditText(t)} title="수정" aria-label="수정"><IcoEdit /></button>}
+                      {canManage && <button onClick={() => delText(t)} title="삭제" aria-label="삭제"><IcoDel /></button>}
                     </div>
                   </div>
                 )
@@ -513,8 +518,8 @@ export function PromoKit({ canManage, pack, setPack }: {
                           </div>
                           {canManage && (
                             <span className="pk-ra">
-                              <button title="수정" onClick={() => setEditRec({ rec: r, section: sk })}>✎</button>
-                              <button title="삭제" onClick={() => delRec(r)}>✕</button>
+                              <button title="수정" aria-label="수정" onClick={() => setEditRec({ rec: r, section: sk })}><IcoEdit /></button>
+                              <button title="삭제" aria-label="삭제" onClick={() => delRec(r)}><IcoDel /></button>
                             </span>
                           )}
                         </div>

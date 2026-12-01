@@ -1635,3 +1635,9 @@ button.dx-node{gap:0;padding-left:12px}
 .pk-tb:disabled{opacity:.45;cursor:not-allowed}
 .pk-tn{margin-left:auto;font-size:12px;color:var(--muted)}
 .pk-card .pk-ch{min-height:30px}
+/* 행 수정·삭제 아이콘: 항상 보이게, 오른쪽 끝(+ 추가 버튼 끝)에 맞춤 */
+.pk-ra,.pk-txt-a.pk-ra{opacity:1;gap:2px;margin-right:-4px}
+.pk-ra button{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;color:#a3a39a}
+.pk-ra button:hover{color:var(--brand-ink);background:var(--brand-soft)}
+.pk-ra button[aria-label="삭제"]:hover{color:#b3261e;background:#fbeceb}
+.pk-rec .pk-ra{align-self:flex-start;margin-top:-1px}

@@ -153,8 +153,8 @@ function css(o: PrintOpts, today: string): string {
   .wk{break-inside:auto;page-break-inside:auto}
   .wk.fit,.fr.fit,.item.fit{break-inside:avoid;page-break-inside:avoid}
   .wk .r{break-after:avoid;page-break-after:avoid}
-  .bimg{display:flex;flex-wrap:wrap;gap:2mm;margin:1.4mm 0 1.6mm}
-  .bimg img{height:${o.cols === 1 ? 70 : o.cols === 2 ? 44 : 30}mm;width:auto;max-width:100%;object-fit:contain;background:${soft};border:.4pt solid ${line}}
+  .bimg{display:block;font-size:0;line-height:0;orphans:1;widows:1;margin:1.4mm 0 1.6mm}
+  .bimg img{display:inline-block;vertical-align:top;margin:0 2mm 2mm 0;height:${o.cols === 1 ? 70 : o.cols === 2 ? 44 : 30}mm;width:auto;max-width:100%;object-fit:contain;background:${soft};border:.4pt solid ${line}}
   .gal{margin:2mm 0 0}
   .grow{display:flex;gap:3mm;margin-bottom:3.5mm;break-inside:avoid;page-break-inside:avoid}
   .gal figure{flex:1 1 0;min-width:0}

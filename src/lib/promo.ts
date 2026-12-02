@@ -68,15 +68,28 @@ export const profileSections = (p: { key: string; kind: string }): string[] =>
 /** 연도가 있는 목록은 모두 최신순으로 보여 준다 (연도 없는 항목은 맨 뒤, 같은 해는 입력 순서 유지) */
 export const NEWEST_FIRST = ['media', 'video', 'lecture', 'award', 'exhibit']
 export function sortRecs(rows: PromoRecord[]): PromoRecord[] {
+  // 여러 프로필·섹션이 섞여 들어오므로, 같은 프로필·섹션끼리만 정렬해 원래 자리에 다시 채운다
+  // (섹션이 다른 행끼리 비교하면 정렬 기준이 일관되지 않아 최신순이 적용되지 않았다)
   const key = (r: PromoRecord) => (r.year ?? '').trim()
-  return rows.map((r, i) => ({ r, i })).sort((a, b) => {
-    if (a.r.section !== b.r.section || !NEWEST_FIRST.includes(a.r.section)) return a.i - b.i
+  const cmp = (a: { r: PromoRecord; i: number }, b: { r: PromoRecord; i: number }) => {
     const ya = key(a.r), yb = key(b.r)
     if (ya === yb) return a.i - b.i
     if (!ya) return 1
     if (!yb) return -1
     return ya < yb ? 1 : -1
-  }).map((x) => x.r)
+  }
+  const groups = new Map<string, { r: PromoRecord; i: number }[]>()
+  rows.forEach((r, i) => {
+    if (!NEWEST_FIRST.includes(r.section)) return
+    const g = `${r.profile_key}|${r.section}`
+    groups.set(g, [...(groups.get(g) ?? []), { r, i }])
+  })
+  const out = rows.slice()
+  for (const g of groups.values()) {
+    const slots = g.map((x) => x.i)
+    g.slice().sort(cmp).forEach((x, k) => { out[slots[k]] = x.r })
+  }
+  return out
 }
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 

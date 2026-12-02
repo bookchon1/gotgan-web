@@ -300,7 +300,8 @@ function secRows(it: Sec, o: PrintOpts, thumbs: (title: string) => string = () =
   const rows = it.blocks
   const T = (b: (typeof rows)[number]) => thumbs(b.title ?? b.head)
   const noYear = rows.every((b) => !b.year) // 연도가 없는 분류(작품 등)는 연도 칸을 없애 글·사진을 왼쪽 선에 맞춘다
-  const line0 = (b: (typeof rows)[number]) => `<div class="r">${noYear ? '' : `<span class="y">${esc(b.year ?? '')}</span>`}<span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
+  const yw = Math.max(0, ...rows.map((b) => (b.year ?? '').length)) // 연도 칸 너비를 가장 긴 값에 맞춰 날짜 없는 줄도 제목이 같은 세로선에 서게 한다
+  const line0 = (b: (typeof rows)[number]) => `<div class="r">${noYear ? '' : `<span class="y" style="width:${yw}ch;min-width:3.7em">${esc(b.year ?? '')}</span>`}<span class="t"><b>${esc(b.title ?? b.head)}</b>${b.meta ? ` <span class="m">${mp(b.meta)}</span>` : ''}${b.body ? `<div class="meta">${para(b.body)}</div>` : ''}</span></div>`
   const line = (b: (typeof rows)[number]) => { const t = T(b); return t ? `<div class="wk${fitsPage(t, o) ? ' fit' : ''}">${line0(b)}${t}</div>` : line0(b) }
   if (o.template === 'table') {
     return `<table class="t"><thead><tr><th>연도</th><th>내용</th><th>비고</th></tr></thead><tbody>${rows.map((b) =>

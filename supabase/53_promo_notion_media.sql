@@ -119,9 +119,6 @@ insert into public.promo_records(profile_key, section, year, title, org, place, 
   ('lab', 'corp', null, '출판사 신고증', null, null, null, 'http://gofile.me/5YQdA/ZWBC4WsJj', 27, true);
 
 insert into public.promo_records(profile_key, section, year, title, org, place, detail, link, sort, seeded) values
-  ('kdr', 'corp', null, '김도래 카카오뱅크 통장사본', null, null, null, null, 0, true);
-
-insert into public.promo_records(profile_key, section, year, title, org, place, detail, link, sort, seeded) values
   ('thebook', 'corp', null, '개인사업자 건강국민완납증명서', null, null, null, 'http://gofile.me/5YQdA/YhaS97C8o', 0, true),
   ('thebook', 'corp', null, '개인사업자 고용산재완납증명서', null, null, null, 'http://gofile.me/5YQdA/Px7myBsCz', 1, true),
   ('thebook', 'corp', null, '개인사업자 국세완납증명서', null, null, null, 'http://gofile.me/5YQdA/YmXCXRhlR', 2, true),

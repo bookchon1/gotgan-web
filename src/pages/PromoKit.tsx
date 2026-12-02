@@ -4,7 +4,7 @@ import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner } from '../components/States'
 import {
-  profileSections, secDef, LINK_SECTIONS, CHIP_SECTIONS, LONGTEXT_SECTIONS, introItem, secItem, textItem, docItem, isImage,
+  profileSections, secDef, sortRecs, LINK_SECTIONS, CHIP_SECTIONS, LONGTEXT_SECTIONS, introItem, secItem, textItem, docItem, isImage,
   type PackItem, type PromoPrivate, type PromoProfile, type PromoRecord, type PromoText,
 } from '../lib/promo'
 
@@ -75,7 +75,7 @@ export function PromoKit({ canManage, pack, setPack }: {
   }, [menu])
 
   const profQ = useQuery<PromoProfile[]>(async () => await supabase.from('promo_profiles').select('*').order('sort'), [])
-  const recQ = useQuery<PromoRecord[]>(async () => await supabase.from('promo_records').select('*').order('sort').limit(2000), [])
+  const recQ = useQuery<PromoRecord[]>(async () => { const r = await supabase.from('promo_records').select('*').order('sort').limit(2000); return { ...r, data: r.data ? sortRecs(r.data as PromoRecord[]) : r.data } }, [])
   const txtQ = useQuery<PromoText[]>(async () => await supabase.from('promo_texts').select('*').order('sort'), [])
   const privQ = useQuery<PromoPrivate[]>(async () => await supabase.from('promo_profile_private').select('*'), [isAdmin])
 

@@ -65,6 +65,19 @@ export const PROFILE_SECTIONS: Record<string, string[]> = {
 /** 직접 만든 프로필(위 표에 없는 키)은 종류에 맞는 기본 섹션을 보여 준다 */
 export const profileSections = (p: { key: string; kind: string }): string[] =>
   PROFILE_SECTIONS[p.key] ?? (p.kind === 'org' ? ['lab_arch', 'lab_paint', 'lab_form'] : ['edu', 'cert', 'paper', 'book', 'work', 'career', 'exhibit', 'lecture', 'award'])
+/** 연도가 있는 목록은 모두 최신순으로 보여 준다 (연도 없는 항목은 맨 뒤, 같은 해는 입력 순서 유지) */
+export const NEWEST_FIRST = ['media', 'video', 'lecture', 'award', 'exhibit']
+export function sortRecs(rows: PromoRecord[]): PromoRecord[] {
+  const key = (r: PromoRecord) => (r.year ?? '').trim()
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => {
+    if (a.r.section !== b.r.section || !NEWEST_FIRST.includes(a.r.section)) return a.i - b.i
+    const ya = key(a.r), yb = key(b.r)
+    if (ya === yb) return a.i - b.i
+    if (!ya) return 1
+    if (!yb) return -1
+    return ya < yb ? 1 : -1
+  }).map((x) => x.r)
+}
 export const secDef = (k: string): SectionDef => SECTIONS.find((s) => s.k === k) ?? S(k, k, '연도', '', '', '')
 
 /** 목록 한 줄 (head 는 글로 풀어 쓴 형태, year·title·meta 는 표·디자인용) */
@@ -156,7 +169,7 @@ export async function resolveRefs(refs: PackRef[], isAdmin: boolean): Promise<Pa
       if (data) out.push(textItem(pf((data as PromoText).profile_key), data as PromoText))
     } else if (r.kind === 'sec') {
       const { data } = await supabase.from('promo_records').select('*').in('id', r.rowIds).order('sort')
-      const rows = (data ?? []) as PromoRecord[]
+      const rows = sortRecs((data ?? []) as PromoRecord[])
       if (rows.length) out.push(secItem(pf(r.profile), r.section, rows))
     } else {
       const p = pf(r.profile)

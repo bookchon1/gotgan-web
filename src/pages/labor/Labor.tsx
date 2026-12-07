@@ -566,6 +566,7 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
   const [payOpen, setPayOpen] = useState(false)
   const [editSlip, setEditSlip] = useState<Payslip | null>(null)
   const [detailSlip, setDetailSlip] = useState<Payslip | null>(null)
+  const [sel, setSel] = useState<Set<string>>(new Set()) // 부분 삭제용 선택 행
 
   const runQ = useQuery<PayrollRun[]>(
     async () => await supabase.from('payroll_runs').select('*').eq('ym', ym),
@@ -689,24 +690,37 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
     slipsQ.reload()
   }
 
-  // 이번 달 급여대장 전체 삭제 — 작성중일 때만 (행 하나만 지우려면 행을 눌러 열기)
-  async function removeAllSlips() {
-    if (!run || slips.length === 0 || status !== '작성중') return
+  // 선택한 급여 행만 삭제 — 작성중일 때만 (앞의 체크칸으로 고르기, 전체 체크 가능)
+  async function removeSelected() {
+    const ids = slips.filter((x) => sel.has(x.id)).map((x) => x.id)
+    if (!run || ids.length === 0 || status !== '작성중') return
+    const names = slips.filter((x) => sel.has(x.id)).map((x) => empById[x.employee_id]?.name ?? '—')
     const ok = window.confirm(
-      `${ym} 급여대장 ${slips.length}명 전체를 삭제하시겠습니까?\n\n삭제하면 되돌릴 수 없습니다. (복사로 전월 급여를 다시 불러올 수 있습니다)`,
+      `선택한 ${ids.length}명(${names.slice(0, 5).join(', ')}${names.length > 5 ? ' 외' : ''})의 ${ym} 급여 행을 삭제하시겠습니까?\n\n삭제하면 되돌릴 수 없습니다.`,
     )
     if (!ok) return
     setBusy(true)
     setMsg(null)
-    const { error } = await supabase.from('payslips').delete().eq('run_id', run.id)
+    const { error } = await supabase.from('payslips').delete().in('id', ids)
     setBusy(false)
     if (error) {
       setMsg(error.message.includes('row-level') ? '삭제 권한이 없습니다. SQL "급여행_삭제정책_추가.sql" 실행 여부를 확인해 주세요.' : error.message)
       return
     }
-    setMsg(`${ym} 급여대장 ${slips.length}명을 삭제했습니다.`)
+    setMsg(`급여 ${ids.length}명을 삭제했습니다.`)
+    setSel(new Set())
     slipsQ.reload()
   }
+  const selCount = slips.filter((x) => sel.has(x.id)).length // 다시 불러오기 등으로 사라진 행은 세지 않음
+  const allSel = slips.length > 0 && slips.every((x) => sel.has(x.id))
+  const toggleAll = () => setSel(allSel ? new Set() : new Set(slips.map((x) => x.id)))
+  const toggleOne = (id: string) =>
+    setSel((p) => {
+      const n = new Set(p)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
 
   // 직원에게 배포 — 결재 승인 후, 각 급여 행에 지급일을 기록(= 직원 수신문서함에 공개)하고 지급완료로.
   async function sendSlips() {
@@ -771,7 +785,7 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
           </p>
         </div>
         <div className="r" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <select className="sel" value={ym} onChange={(e) => setYm(e.target.value)}>
+          <select className="sel" value={ym} onChange={(e) => { setYm(e.target.value); setSel(new Set()) }}>
             {payMonths.map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -788,12 +802,12 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
               </button>
               <button
                 className="btn txt add-txt"
-                style={{ color: slips.length > 0 ? 'var(--expense)' : undefined }}
-                onClick={removeAllSlips}
-                disabled={busy || slips.length === 0}
-                title="이번 달 급여대장 전체 삭제 (행 하나만 지우려면 행을 눌러 열기)"
+                style={{ color: selCount > 0 ? 'var(--expense)' : undefined }}
+                onClick={removeSelected}
+                disabled={busy || selCount === 0}
+                title="앞의 체크칸으로 고른 행만 삭제합니다 (행을 누르면 수정)"
               >
-                삭제
+                {selCount > 0 ? `선택 삭제 (${selCount})` : '삭제'}
               </button>
             </>
           )}
@@ -810,6 +824,11 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
         <table style={{ fontSize: 12.5 }}>
           <thead>
             <tr>
+              {showCopy && (
+                <th style={{ width: 34 }}>
+                  <input type="checkbox" checked={allSel} onChange={toggleAll} disabled={slips.length === 0} title="전체 선택/해제" aria-label="전체 선택" />
+                </th>
+              )}
               <th>직원</th>
               <th>부서</th>
               <th style={{ textAlign: 'right' }}>기본급</th>
@@ -819,12 +838,17 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
             </tr>
           </thead>
           <tbody>
-            {slipsQ.loading && <LoadingRow cols={6} />}
+            {slipsQ.loading && <LoadingRow cols={showCopy ? 7 : 6} />}
             {!slipsQ.loading &&
               slips.map((s) => {
                 const e = empById[s.employee_id]
                 return (
-                  <tr key={s.id} onClick={() => (showCopy ? setEditSlip(s) : setDetailSlip(s))} style={{ cursor: 'pointer' }}>
+                  <tr key={s.id} onClick={() => (showCopy ? setEditSlip(s) : setDetailSlip(s))} style={{ cursor: 'pointer', background: sel.has(s.id) ? 'var(--brand-soft)' : undefined }}>
+                    {showCopy && (
+                      <td onClick={(ev) => ev.stopPropagation()} style={{ width: 34 }}>
+                        <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggleOne(s.id)} aria-label={`${e?.name ?? ''} 선택`} />
+                      </td>
+                    )}
                     <td className="t-title">{e?.name ?? '—'}</td>
                     <td>{e?.dept ?? '—'}</td>
                     <td className="tnum" style={{ textAlign: 'right' }}>
@@ -843,13 +867,13 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
                 )
               })}
             {!slipsQ.loading && slips.length === 0 && (
-              <EmptyRow cols={6} text="급여대장이 없습니다. '복사'로 전월을 가져오거나 '+등록'으로 직접 입력하세요." />
+              <EmptyRow cols={showCopy ? 7 : 6} text="급여대장이 없습니다. '복사'로 전월을 가져오거나 '+등록'으로 직접 입력하세요." />
             )}
           </tbody>
           {slips.length > 0 && (
             <tfoot>
               <tr style={{ background: 'var(--brand-soft)', fontWeight: 800 }}>
-                <td colSpan={2}>합계 ({slips.length}명)</td>
+                <td colSpan={showCopy ? 3 : 2}>합계 ({slips.length}명)</td>
                 <td className="tnum" style={{ textAlign: 'right' }}>
                   {won(tBase)}
                 </td>

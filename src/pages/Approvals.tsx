@@ -40,7 +40,7 @@ export default function Approvals() {
   const mySlipsQ = useQuery<Payslip[]>(
     async () =>
       me?.id
-        ? await supabase.from('payslips').select('*').eq('employee_id', me.id)
+        ? await supabase.from('payslips').select('*').eq('employee_id', me.id).not('pay_date', 'is', null) // 배포(지급일 기록)된 것만
         : { data: [], error: null },
     [me?.id],
   )

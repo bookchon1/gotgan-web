@@ -586,7 +586,8 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
     [ym, run?.status],
   )
   const payDocs = payApprQ.data ?? []
-  const payAccounted = payDocs.some((d) => d.status === '회계접수') // 회계 접수까지 끝남
+  // 결재가 최종 승인되면(회계 접수 전이어도) 직원에게 배포할 수 있다
+  const payApproved = payDocs.some((d) => d.status === '승인' || d.status === '회계접수')
   const payAlive = payDocs.some((d) => ['기안', '진행', '승인', '회계접수'].includes(d.status))
   // 상신한 문서를 회수·삭제했거나 반려됐다면 대장을 다시 '작성중'으로 되돌린다
   useEffect(() => {
@@ -688,15 +689,34 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
     slipsQ.reload()
   }
 
-  // 전 직원 명세서 발송 — 각 급여 행을 payslips 에 발급(발송)하고 지급완료로.
+  // 이번 달 급여대장 전체 삭제 — 작성중일 때만 (행 하나만 지우려면 행을 눌러 열기)
+  async function removeAllSlips() {
+    if (!run || slips.length === 0 || status !== '작성중') return
+    const ok = window.confirm(
+      `${ym} 급여대장 ${slips.length}명 전체를 삭제하시겠습니까?\n\n삭제하면 되돌릴 수 없습니다. (복사로 전월 급여를 다시 불러올 수 있습니다)`,
+    )
+    if (!ok) return
+    setBusy(true)
+    setMsg(null)
+    const { error } = await supabase.from('payslips').delete().eq('run_id', run.id)
+    setBusy(false)
+    if (error) {
+      setMsg(error.message.includes('row-level') ? '삭제 권한이 없습니다. SQL "급여행_삭제정책_추가.sql" 실행 여부를 확인해 주세요.' : error.message)
+      return
+    }
+    setMsg(`${ym} 급여대장 ${slips.length}명을 삭제했습니다.`)
+    slipsQ.reload()
+  }
+
+  // 직원에게 배포 — 결재 승인 후, 각 급여 행에 지급일을 기록(= 직원 수신문서함에 공개)하고 지급완료로.
   async function sendSlips() {
-    if (!run || slips.length === 0) return
-    const ok = window.confirm(`전 직원 ${slips.length}명에게 ${ym} 급여명세서를 발송하시겠습니까?`)
+    if (!run || slips.length === 0 || !canSend) return
+    const ok = window.confirm(`전 직원 ${slips.length}명에게 ${ym} 급여명세서를 배포하시겠습니까?\n배포하면 각 직원이 수신문서함에서 본인 명세서를 볼 수 있습니다.`)
     if (!ok) return
     setBusy(true)
     setMsg(null)
     const payDate = `${ym}-25`
-    // 급여 행(지급·공제 6항목·실지급액)을 payslips 로 발급. pay_date 기록 = 발송 처리.
+    // 급여 행(지급·공제 6항목·실지급액)을 payslips 로 발급. pay_date 기록 = 배포(직원 공개) 처리.
     // run_id+employee_id 유니크 → upsert 로 기존 행에도 안전하게 반영(유일 생성 경로).
     const rows = slips.map((s) => ({
       run_id: run.id,
@@ -728,14 +748,14 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
     if (stErr) {
       setMsg(stErr.message)
     } else {
-      setMsg(`전 직원 ${slips.length}명에게 ${ym} 급여명세서를 발송했습니다. (지급일 ${payDate})`)
+      setMsg(`전 직원 ${slips.length}명에게 ${ym} 급여명세서를 배포했습니다. (지급일 ${payDate})`)
       runQ.reload()
       slipsQ.reload()
     }
   }
 
   const canSubmit = status === '작성중' && slips.length > 0
-  const canSend = ((status === '상신완료' && payAccounted) || status === '지급완료') && slips.length > 0
+  const canSend = ((status === '상신완료' && payApproved) || status === '지급완료') && slips.length > 0
   const showCopy = status === '작성중'
 
   return (
@@ -766,13 +786,22 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
               <button className="btn txt add-txt" onClick={() => setPayOpen(true)} disabled={busy}>
                 + 등록
               </button>
+              <button
+                className="btn txt add-txt"
+                style={{ color: slips.length > 0 ? 'var(--expense)' : undefined }}
+                onClick={removeAllSlips}
+                disabled={busy || slips.length === 0}
+                title="이번 달 급여대장 전체 삭제 (행 하나만 지우려면 행을 눌러 열기)"
+              >
+                삭제
+              </button>
             </>
           )}
         </div>
       </div>
 
       {msg && (
-        <div className={`login-alert ${msg.includes('복사') || msg.includes('발송') ? 'warn' : 'err'}`} style={{ margin: '0 0 12px' }}>
+        <div className={`login-alert ${msg.includes('복사') || msg.includes('배포') || msg.includes('삭제했') ? 'warn' : 'err'}`} style={{ margin: '0 0 12px' }}>
           {msg}
         </div>
       )}
@@ -843,9 +872,9 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
           <div className="sec-mini" style={{ margin: 0 }}>
             {status === '상신완료' ? (
-              <>지급총액 <b>₩{won(tNet)}</b> · 지출결의서 상신됨 → 결재 승인과 <b>회계 › 접수</b>가 끝나면 명세서를 발송할 수 있습니다.</>
+              <>지급총액 <b>₩{won(tNet)}</b> · 지출결의서 상신됨 → <b>결재가 최종 승인</b>되면 직원에게 급여명세서를 배포할 수 있습니다.</>
             ) : status === '지급완료' ? (
-              <>지급총액 <b>₩{won(tNet)}</b> · <b style={{ color: 'var(--brand)' }}>회계처리 완료</b> → 각 직원에게 급여명세서를 발송하세요(본인만 열람).</>
+              <>지급총액 <b>₩{won(tNet)}</b> · <b style={{ color: 'var(--brand)' }}>배포 완료</b> → 각 직원이 수신문서함에서 본인 급여명세서를 봅니다(본인만 열람).</>
             ) : (
               <>지급총액 <b>₩{won(tNet)}</b> · 전 직원 급여를 <b>지출결의서 1건</b>으로 묶어 상신합니다.</>
             )}
@@ -853,7 +882,7 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {canSend && (
               <button className="btn sec" onClick={sendSlips} disabled={busy}>
-                {busy ? '발송 중…' : '전 직원 명세서 발송'}
+                {busy ? '배포 중…' : status === '지급완료' ? '명세서 다시 배포' : '직원에게 명세서 배포'}
               </button>
             )}
             <button
@@ -862,7 +891,7 @@ function PayView({ empById }: { empById: Record<string, { name: string; dept: st
               style={{ opacity: canSubmit ? 1 : 0.45, cursor: canSubmit ? 'pointer' : 'not-allowed' }}
               onClick={() => setSubmitOpen(true)}
             >
-              {status === '상신완료' ? '상신 완료 · 회계 승인 대기' : '지출결의서 일괄 상신 →'}
+              {status === '상신완료' ? payApproved ? '결재 승인 완료' : '상신 완료 · 결재 대기' : '지출결의서 일괄 상신 →'}
             </button>
           </div>
         </div>
@@ -1318,7 +1347,7 @@ function PaySubmitModal({
     }
     onSubmitted(
       `✓ ${docNo} · ${ym} 급여 지급 지출결의서를 상신했습니다(₩${won(total)}, ${count}인). ` +
-        `→ 전자결재 승인 후 회계 › 접수 대기로 이동합니다.`,
+        `→ 전자결재가 최종 승인되면 급여대장에서 직원에게 배포할 수 있고, 회계 › 접수 대기로도 이동합니다.`,
     )
   }
 
@@ -1405,7 +1434,7 @@ function PaySubmitModal({
             </div>
           </div>
           <div className="sec-mini" style={{ margin: '4px 0 0' }}>
-            <b>상신하면 자동으로:</b> ① 전자결재에 지출결의서 1건 등록(급여 명세 첨부) ② 최종 승인 시 <b>회계 › 접수 대기</b>로 이동 ③ 담당자 접수 시 장부에 <b>급여 지출</b>로 반영 — 개별 직원 전표가 아니라 <b>월 급여 1건</b>으로 처리됩니다.
+            <b>상신하면 자동으로:</b> ① 전자결재에 지출결의서 1건 등록(급여 명세 첨부) ② 최종 승인 시 <b>회계 › 접수 대기</b>로 이동 ③ 담당자 접수 시 장부에 <b>급여 지출</b>로 반영 — 개별 직원 전표가 아니라 <b>월 급여 1건</b>으로 처리됩니다. 직원에게는 <b>결재가 최종 승인된 뒤</b> 급여대장에서 배포해야 급여명세서가 보입니다(승인 전에는 직원에게 공개되지 않음).
           </div>
           <CcPicker value={ccIds} onChange={setCcIds} className="mfield" />
           <AttachPicker files={files} onChange={setFiles} className="mfield" />

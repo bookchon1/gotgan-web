@@ -2,6 +2,8 @@ import { Fragment, useState } from 'react'
 import { ErrorBanner, LoadingRow, EmptyRow } from '../../components/States'
 import { supabase } from '../../lib/supabase'
 import { useQuery } from '../../lib/useQuery'
+import { useAuth } from '../../lib/auth'
+import { AREAS, deptLabel } from '../../data/areas'
 import type { Partner } from '../../types/db'
 
 // ===================== 업체정보 (거래처) =====================
@@ -9,6 +11,7 @@ const PARTNER_KINDS = ['발주처', '협력업체', '공급처', '재무과', '�
 
 type Form = {
   name: string
+  dept_key: string
   kind: string
   person: string
   phone1: string
@@ -18,9 +21,10 @@ type Form = {
   address: string
   memo: string
 }
-const EMPTY: Form = { name: '', kind: PARTNER_KINDS[0], person: '', phone1: '', phone2: '', email: '', biz_no: '', address: '', memo: '' }
+const EMPTY: Form = { name: '', dept_key: 'art', kind: PARTNER_KINDS[0], person: '', phone1: '', phone2: '', email: '', biz_no: '', address: '', memo: '' }
 const toForm = (p: Partner): Form => ({
   name: p.name ?? '',
+  dept_key: p.dept_key ?? 'art',
   kind: p.kind ?? PARTNER_KINDS[0],
   person: p.person ?? '',
   phone1: p.phone1 ?? '',
@@ -31,6 +35,7 @@ const toForm = (p: Partner): Form => ({
   memo: p.memo ?? '',
 })
 const nn = (v: string) => v.trim() || null
+const errMsg = (m: string) => (m.includes('dept_key') ? '부서 구분 저장에 필요한 SQL 57번을 먼저 실행해 주세요.' : m)
 
 /** 등록·수정 공용 인라인 폼 (팝업 없이 화면 안에서 펼침) */
 function PartnerForm({
@@ -98,6 +103,14 @@ function PartnerForm({
       <div className="pf-grid">
         {fld('거래처명 *', 'name', { span: 2 })}
         <label className="pf-f">
+          <span>부서</span>
+          <select className="hr-in" value={f.dept_key} onChange={(e) => set('dept_key', e.target.value)}>
+            {AREAS.map((a) => (
+              <option key={a.id} value={a.id}>{a.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="pf-f">
           <span>구분</span>
           <select className="hr-in" value={f.kind} onChange={(e) => set('kind', e.target.value)}>
             {[...new Set([...PARTNER_KINDS, f.kind])].map((k) => (
@@ -132,7 +145,9 @@ function PartnerForm({
 
 export function PartnerView() {
   const [q, setQ] = useState('')
+  const { me } = useAuth()
   const [kindF, setKindF] = useState('전체')
+  const [deptF, setDeptF] = useState('전체') // 부서 필터 (부서 키)
   const [openId, setOpenId] = useState<string | null>(null) // 펼쳐진(수정 중) 업체
   const [adding, setAdding] = useState(false)
   const ptnQ = useQuery<Partner[]>(
@@ -143,6 +158,7 @@ export function PartnerView() {
   const kinds = ['전체', ...new Set(all.map((p) => p.kind).filter((k): k is string => !!k))]
   const list = all.filter(
     (p) =>
+      (deptF === '전체' || (p.dept_key ?? 'art') === deptF) &&
       (kindF === '전체' || p.kind === kindF) &&
       (!q ||
         p.name.includes(q) ||
@@ -154,6 +170,7 @@ export function PartnerView() {
 
   const payload = (f: Form) => ({
     name: f.name.trim(),
+    dept_key: f.dept_key || 'art',
     kind: nn(f.kind),
     person: nn(f.person),
     phone1: nn(f.phone1),
@@ -166,14 +183,14 @@ export function PartnerView() {
 
   async function create(f: Form): Promise<string | null> {
     const { error } = await supabase.from('partners').insert(payload(f))
-    if (error) return error.message
+    if (error) return errMsg(error.message)
     setAdding(false)
     ptnQ.reload()
     return null
   }
   async function update(id: string, f: Form): Promise<string | null> {
     const { data, error } = await supabase.from('partners').update(payload(f)).eq('id', id).select('id')
-    if (error) return error.message
+    if (error) return errMsg(error.message)
     if (!data || data.length === 0) return '저장되지 않았습니다 (수정 권한이 없을 수 있습니다)'
     setOpenId(null)
     ptnQ.reload()
@@ -196,6 +213,12 @@ export function PartnerView() {
           업체정보 <span className="count">{ptnQ.loading ? '…' : list.length}</span>
         </h2>
         <div className="r" style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center', flexWrap: 'wrap' }}>
+          <select className="hr-in" style={{ width: 110 }} value={deptF} onChange={(e) => setDeptF(e.target.value)} aria-label="부서 필터">
+            <option value="전체">부서 전체</option>
+            {AREAS.map((a) => (
+              <option key={a.id} value={a.id}>{a.label}</option>
+            ))}
+          </select>
           <select className="hr-in" style={{ width: 110 }} value={kindF} onChange={(e) => setKindF(e.target.value)} aria-label="구분 필터">
             {kinds.map((k) => (
               <option key={k} value={k}>{k === '전체' ? '구분 전체' : k}</option>
@@ -222,7 +245,11 @@ export function PartnerView() {
       </div>
 
       {adding && (
-        <PartnerForm title="새 업체 등록" initial={EMPTY} onSave={create} onCancel={() => setAdding(false)} />
+        <PartnerForm
+          title="새 업체 등록"
+          initial={{ ...EMPTY, dept_key: deptF !== '전체' ? deptF : AREAS.some((a) => a.id === me?.dept_key) ? (me?.dept_key as string) : 'art' }} onSave={create}
+          onCancel={() => setAdding(false)}
+        />
       )}
 
       <div className="tbl-wrap">
@@ -230,6 +257,7 @@ export function PartnerView() {
           <thead>
             <tr>
               <th>거래처명</th>
+              <th>부서</th>
               <th>구분</th>
               <th>담당자</th>
               <th>연락처1</th>
@@ -238,7 +266,7 @@ export function PartnerView() {
             </tr>
           </thead>
           <tbody>
-            {ptnQ.loading && <LoadingRow cols={6} />}
+            {ptnQ.loading && <LoadingRow cols={7} />}
             {!ptnQ.loading &&
               list.map((p) => {
                 const on = openId === p.id
@@ -253,6 +281,7 @@ export function PartnerView() {
                       }}
                     >
                       <td><b>{p.name}</b></td>
+                      <td>{deptLabel(p.dept_key ?? 'art')}</td>
                       <td className="t-sub">{p.kind || '—'}</td>
                       <td>{p.person || '—'}</td>
                       <td className="tnum">{p.phone1 || '—'}</td>
@@ -261,7 +290,7 @@ export function PartnerView() {
                     </tr>
                     {on && (
                       <tr className="pf-edit">
-                        <td colSpan={6}>
+                        <td colSpan={7}>
                           <PartnerForm
                             title="업체 정보 수정"
                             initial={toForm(p)}
@@ -275,7 +304,7 @@ export function PartnerView() {
                   </Fragment>
                 )
               })}
-            {!ptnQ.loading && list.length === 0 && <EmptyRow cols={6} text="등록된 업체가 없습니다." />}
+            {!ptnQ.loading && list.length === 0 && <EmptyRow cols={7} text="등록된 업체가 없습니다." />}
           </tbody>
         </table>
       </div>

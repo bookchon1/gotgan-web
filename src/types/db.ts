@@ -204,6 +204,7 @@ export interface Partner {
   name: string
   biz_no: string | null
   kind: string | null
+  dept_key: string | null    // 부서 (art·promotion … 기존 등록분은 모두 art)
   memo: string | null
   person: string | null      // 담당자
   title: string | null       // 직책

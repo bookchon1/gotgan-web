@@ -55,7 +55,7 @@ const AREA_COLOR = { art: '9', management: '3', product: '5', promotion: '4', ex
 const TASK_ST = { plan: '예정', prog: '진행', hold: '보류', done: '완료' }
 
 /** 곳간 휴가·업무 → 구글로 단방향 보낼 일정 (id → 내용) */
-export function desiredOneWay({ leaves, tasks, empName, win }) {
+export function desiredOneWay({ leaves, empName, win }) {
   const D = new Map()
   for (const lv of leaves) {
     const s = (lv.start_date || '').slice(0, 10)
@@ -70,18 +70,6 @@ export function desiredOneWay({ leaves, tasks, empName, win }) {
       colorId: '8',
     })
   }
-  for (const tk of tasks) {
-    const s = (tk.start_date || '').slice(0, 10)
-    const e = (tk.due_date || '').slice(0, 10) || s
-    if (!s || s > win.to || e < win.from) continue
-    D.set(gid('tk', tk.id), {
-      summary: tk.title,
-      start: s,
-      endIncl: e < s ? s : e,
-      description: `곳간 · 업무일정 · ${AREA_LABEL[tk.area] || tk.dept || ''} · ${TASK_ST[tk.status] || tk.status}${tk.detail ? '\n' + tk.detail : ''}\n(곳간에서 관리 — 구글에서 고쳐도 되돌려집니다)`,
-      colorId: AREA_COLOR[tk.area] || '7',
-    })
-  }
   return D
 }
 
@@ -90,6 +78,32 @@ const newerLocal = (row, g) => {
   const gt = Date.parse(g.updated || '')
   return Number.isFinite(lt) && Number.isFinite(gt) && lt > gt
 }
+
+/** 곳간 업무일정 → 구글 일정 내용 */
+export function taskDesired(tk) {
+  const s = (tk.start_date || '').slice(0, 10)
+  const e = (tk.due_date || '').slice(0, 10) || s
+  return {
+    summary: tk.title,
+    start: s,
+    endIncl: e < s ? s : e,
+    description: `곳간 · 업무일정 · ${AREA_LABEL[tk.area] || tk.dept || ''} · ${TASK_ST[tk.status] || tk.status}${tk.detail ? '\n' + tk.detail : ''}\n(구글에서 제목·기간을 고치면 곳간 업무현황에도 반영됩니다)`,
+    colorId: AREA_COLOR[tk.area] || '7',
+  }
+}
+const tkKey = (start, due, title) => `${start}|${due}|${title}`
+/** 구글 일정의 기간(포함) */
+function gSpan(g) {
+  const s = g.start || {}
+  const e = g.end || {}
+  let first, last
+  if (s.date) { first = s.date; last = e.date ? addDays(e.date, -1) : s.date }
+  else if (s.dateTime) { first = s.dateTime.slice(0, 10); last = e.dateTime ? e.dateTime.slice(0, 10) : first }
+  else return null
+  if (last < first) last = first
+  return { first, last }
+}
+
 const gStart = (g) => (g.start && (g.start.date || (g.start.dateTime || '').slice(0, 10))) || ''
 const gEndExcl = (g) => (g.end && g.end.date) || ''
 
@@ -100,17 +114,22 @@ const gEndExcl = (g) => (g.end && g.end.date) || ''
  *  구글에서만 만든 일정은 곳간에 읽기 전용으로 가져온다(google_id). 곳간에서 지우면 구글에서도 지워진다.
  *  휴가·업무는 곳간 → 구글 단방향.
  */
-export function plan({ G, L, oneWay, win }) {
-  const local = { insert: [], update: [], remove: [] }
+export function plan({ G, L, oneWay, tasks = [], win }) {
+  const local = { insert: [], update: [], remove: [], taskUpdate: [] }
   const google = { create: [], put: [], remove: new Set() }
   const inWin = (d) => d >= win.from && d <= win.to
 
   const gItems = new Map()
   const oneWayInG = new Map()
+  const tkInG = new Map()
   for (const g of G) {
     const our = parseOurId(g.id)
-    if (our && (our.kind === 'lv' || our.kind === 'tk')) {
+    if (our && our.kind === 'lv') {
       oneWayInG.set(g.id, g)
+      continue
+    }
+    if (our && our.kind === 'tk') {
+      tkInG.set(g.id, g)
       continue
     }
     for (const it of gToItems(g, our)) if (inWin(it.date) || our) gItems.set(it.key, { ...it, g, our })
@@ -151,7 +170,43 @@ export function plan({ G, L, oneWay, win }) {
     else google.create.push({ id: gid('ev', row.id), summary: row.title, date: d, rowId: row.id })
   }
 
-  // 휴가·업무: 곳간 → 구글 (구글 쪽이 다르면 곳간 기준으로 덮어씀)
+
+  // 업무일정: 곳간 업무현황 ↔ 구글 양방향 (사업 연동 업무는 곳간→구글 단방향)
+  const taskIds = new Set()
+  for (const tk of tasks) {
+    const s0 = (tk.start_date || '').slice(0, 10)
+    const e0 = (tk.due_date || '').slice(0, 10) || s0
+    if (!s0 || s0 > win.to || e0 < win.from) continue
+    const id = gid('tk', tk.id)
+    taskIds.add(id)
+    const d = taskDesired(tk)
+    const g = tkInG.get(id)
+    if (!g) { google.create.push({ id, oneWay: d, rowId: tk.id, isTask: true }); continue }
+    const sp = gSpan(g)
+    if (!sp) continue
+    const curL = tkKey(d.start, d.endIncl, tk.title)
+    const curG = tkKey(sp.first, sp.last, (g.summary || '').trim() || '(제목 없음)')
+    const locked = !!tk.src_project_id
+    const descDiff = (g.description || '') !== d.description
+    const pushLocal = () => {
+      google.put.push({ id, oneWay: d, rowId: tk.id, isTask: true, afterKey: curL })
+    }
+    if (curL === curG) {
+      if (tk.gsync !== curL) local.taskUpdate.push({ id: tk.id, gsync: curL })
+      if (descDiff) google.put.push({ id, oneWay: d })
+    } else if (locked || !tk.gsync || tk.gsync === curG) {
+      pushLocal() // 곳간에서 바뀜(또는 첫 동기화·사업연동) → 구글에 반영
+    } else if (tk.gsync === curL) {
+      local.taskUpdate.push({ id: tk.id, title: (g.summary || '').trim() || tk.title, start_date: sp.first, due_date: sp.last, gsync: curG }) // 구글에서 바뀜
+    } else if (newerLocal({ updated_at: tk.updated_at }, g)) {
+      pushLocal() // 양쪽 모두 바뀜 → 나중에 수정한 쪽 우선
+    } else {
+      local.taskUpdate.push({ id: tk.id, title: (g.summary || '').trim() || tk.title, start_date: sp.first, due_date: sp.last, gsync: curG })
+    }
+  }
+  for (const id of tkInG.keys()) if (!taskIds.has(id)) google.remove.add(id) // 곳간에서 삭제·기간 밖 → 구글에서 제거
+
+  // 휴가: 곳간 → 구글 (구글 쪽이 다르면 곳간 기준으로 덮어씀)
   for (const [id, d] of oneWay) {
     const g = oneWayInG.get(id)
     const endExcl = addDays(d.endIncl, 1)

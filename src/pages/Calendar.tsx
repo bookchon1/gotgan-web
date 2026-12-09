@@ -72,8 +72,11 @@ export default function Calendar() {
   // 구글 캘린더 동기화 (설정 전이면 조용히 꺼짐)
   const [gstate, setGstate] = useState<GcalState>('off')
   const [gmsg, setGmsg] = useState('')
-  const reloadRef = useRef(evQ.reload)
-  reloadRef.current = evQ.reload
+  const reloadRef = useRef<() => void>(() => {})
+  reloadRef.current = () => {
+    evQ.reload()
+    taskQ.reload()
+  }
   const runSync = useCallback(async () => {
     setGstate('syncing')
     const r = await syncGcal()

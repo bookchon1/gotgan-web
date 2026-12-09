@@ -118,7 +118,7 @@ export default async function handler(req, res) {
     const [evR, lvR, tkR, emR] = await Promise.all([
       db.from('events').select('id,date,area,title,employee_id,google_id,gsync,updated_at').gte('date', win.from).lte('date', win.to).limit(5000),
       db.from('leave_records').select('id,employee_id,leave_type,start_date,end_date').eq('status', '승인').lte('start_date', win.to).gte('end_date', win.from).limit(5000),
-      db.from('work_tasks').select('id,area,title,dept,detail,start_date,due_date,status').lte('start_date', win.to).gte('due_date', win.from).limit(5000),
+      db.from('work_tasks').select('id,area,title,dept,detail,start_date,due_date,status,src_project_id,gsync,updated_at').lte('start_date', win.to).gte('due_date', win.from).limit(5000),
       db.from('employees').select('id,name').limit(2000),
     ])
     for (const r of [evR, lvR, tkR, emR]) if (r.error) throw new Error(r.error.message)
@@ -127,7 +127,7 @@ export default async function handler(req, res) {
 
     const g = gApi(await accessToken(sa), calId)
     const G = await g.list(win.from, win.to)
-    const P = plan({ G, L, oneWay: desiredOneWay({ leaves: lvR.data || [], tasks: tkR.data || [], empName, win }), win })
+    const P = plan({ G, L, oneWay: desiredOneWay({ leaves: lvR.data || [], empName, win }), tasks: tkR.data || [], win })
 
     // ── 구글 쪽 반영 (최대 MAX_GOOGLE_OPS 건씩) ──
     const gops = [
@@ -140,13 +140,15 @@ export default async function handler(req, res) {
     const failed = []
     const putDone = new Set()
     const created = []
+    const taskSynced = []
     await pool(todo, 8, async (o) => {
       let r
       if (o.t === 'remove') r = await g.remove(o.id)
       else if (o.t === 'create') r = await g.create(o.op.id, gBody(o.op))
       else r = await g.patch(o.op.id, gBody(o.op))
       if (!r.ok) failed.push(`${o.t} ${r.status} ${r.json?.error?.message || ''}`.trim())
-      else if (o.t === 'put') putDone.add(o.op.id)
+      else if (o.t === 'put') { putDone.add(o.op.id); if (o.op.isTask && o.op.rowId) taskSynced.push({ id: o.op.rowId, gsync: o.op.afterKey }) }
+      else if (o.t === 'create' && o.op.isTask) taskSynced.push({ id: o.op.rowId, gsync: `${o.op.oneWay.start}|${o.op.oneWay.endIncl}|${o.op.oneWay.summary}` })
       else if (o.t === 'create' && o.op.rowId) created.push(o.op)
     })
 
@@ -165,6 +167,12 @@ export default async function handler(req, res) {
     })
     await pool(created, 8, async (o) => {
       await db.from('events').update({ gsync: `${o.date}|${o.summary}` }).eq('id', o.rowId)
+    })
+    const tupd = [...P.local.taskUpdate, ...taskSynced]
+    await pool(tupd, 8, async ({ id, ...patch }) => {
+      const r = await db.from('work_tasks').update(patch).eq('id', id)
+      if (r.error) failed.push(`task ${r.error.message}`)
+      else if (patch.title !== undefined) upd++
     })
     if (P.local.remove.length) {
       const r = await db.from('events').delete().in('id', P.local.remove)

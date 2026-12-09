@@ -13,3 +13,11 @@ create or replace function public.events_touch() returns trigger language plpgsq
 begin new.updated_at := now(); return new; end $$;
 drop trigger if exists trg_events_touch on public.events;
 create trigger trg_events_touch before update on public.events for each row execute function public.events_touch();
+
+-- 업무일정(work_tasks)도 구글과 양방향 동기화
+alter table public.work_tasks add column if not exists gsync text;
+alter table public.work_tasks add column if not exists updated_at timestamptz not null default now();
+create or replace function public.work_tasks_touch() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists trg_work_tasks_touch on public.work_tasks;
+create trigger trg_work_tasks_touch before update on public.work_tasks for each row execute function public.work_tasks_touch();

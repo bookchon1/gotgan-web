@@ -85,6 +85,11 @@ export function desiredOneWay({ leaves, tasks, empName, win }) {
   return D
 }
 
+const newerLocal = (row, g) => {
+  const lt = Date.parse(row.updated_at || '')
+  const gt = Date.parse(g.updated || '')
+  return Number.isFinite(lt) && Number.isFinite(gt) && lt > gt
+}
 const gStart = (g) => (g.start && (g.start.date || (g.start.dateTime || '').slice(0, 10))) || ''
 const gEndExcl = (g) => (g.end && g.end.date) || ''
 
@@ -129,8 +134,12 @@ export function plan({ G, L, oneWay, win }) {
       // 곳간에서 바뀜 → 구글에 반영 (구글에서 만든 읽기 전용 일정은 해당 없음)
       google.put.push({ id: gi.g.id, rowId: row.id, summary: row.title, date: (row.date || '').slice(0, 10), existing: gi.g, description: gi.g.description })
       local.update.push({ id: row.id, gsync: curL, afterPut: gi.g.id })
+    } else if (row.gsync !== curL && !row.google_id && newerLocal(row, gi.g)) {
+      // 양쪽 모두 바뀜 → 나중에 수정한 쪽이 우선 (곳간이 더 늦음)
+      google.put.push({ id: gi.g.id, rowId: row.id, summary: row.title, date: (row.date || '').slice(0, 10), existing: gi.g, description: gi.g.description })
+      local.update.push({ id: row.id, gsync: curL, afterPut: gi.g.id })
     } else {
-      local.update.push({ id: row.id, date: gi.date, title: gi.title, gsync: curG }) // 구글에서 바뀜(또는 양쪽) → 구글 우선
+      local.update.push({ id: row.id, date: gi.date, title: gi.title, gsync: curG }) // 구글에서 바뀜(또는 양쪽 중 구글이 더 늦음)
     }
   }
 

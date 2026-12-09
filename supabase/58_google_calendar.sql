@@ -6,3 +6,10 @@ alter table public.events add column if not exists gsync text;
 create unique index if not exists events_google_id_uq on public.events (google_id) where google_id is not null;
 -- 구글에서 가져온 일정은 작성자가 없다
 alter table public.events alter column employee_id drop not null;
+
+-- 양쪽을 동시에 고쳤을 때 '나중에 수정한 쪽'을 가리기 위한 수정 시각
+alter table public.events add column if not exists updated_at timestamptz not null default now();
+create or replace function public.events_touch() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists trg_events_touch on public.events;
+create trigger trg_events_touch before update on public.events for each row execute function public.events_touch();

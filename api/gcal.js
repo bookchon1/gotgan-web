@@ -116,7 +116,7 @@ export default async function handler(req, res) {
     const win = windowOf(today)
 
     const [evR, lvR, tkR, emR] = await Promise.all([
-      db.from('events').select('id,date,area,title,employee_id,google_id,gsync').gte('date', win.from).lte('date', win.to).limit(5000),
+      db.from('events').select('id,date,area,title,employee_id,google_id,gsync,updated_at').gte('date', win.from).lte('date', win.to).limit(5000),
       db.from('leave_records').select('id,employee_id,leave_type,start_date,end_date').eq('status', '승인').lte('start_date', win.to).gte('end_date', win.from).limit(5000),
       db.from('work_tasks').select('id,area,title,dept,detail,start_date,due_date,status').lte('start_date', win.to).gte('due_date', win.from).limit(5000),
       db.from('employees').select('id,name').limit(2000),

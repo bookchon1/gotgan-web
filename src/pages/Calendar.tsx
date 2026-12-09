@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PageHead } from '../components/PageHead'
 import { ErrorBanner } from '../components/States'
@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { dateOnly } from '../lib/format'
+import { syncGcal } from '../lib/gcal'
+import type { GcalState } from '../lib/gcal'
 import type { GotganEvent, LeaveRecord, Employee, WorkTask } from '../types/db'
 
 const WD = ['일', '월', '화', '수', '목', '금', '토']
@@ -33,6 +35,8 @@ interface CalItem {
   title: string
   // 개인일정만: 원본 이벤트(수정·삭제용)
   ev?: GotganEvent
+  // 구글 캘린더에서 가져온 일정(읽기 전용)
+  gev?: GotganEvent
   // 업무일정만: 원본 업무(상세 팝업용)
   task?: WorkTask
   // 휴가만: 상세 표시용
@@ -64,6 +68,22 @@ export default function Calendar() {
     [monthStart],
   )
   const events = evQ.data ?? []
+
+  // 구글 캘린더 동기화 (설정 전이면 조용히 꺼짐)
+  const [gstate, setGstate] = useState<GcalState>('off')
+  const [gmsg, setGmsg] = useState('')
+  const reloadRef = useRef(evQ.reload)
+  reloadRef.current = evQ.reload
+  const runSync = useCallback(async () => {
+    setGstate('syncing')
+    const r = await syncGcal()
+    setGstate(r.state)
+    setGmsg(r.message ?? '')
+    if (r.changed) reloadRef.current()
+  }, [])
+  useEffect(() => {
+    void runSync()
+  }, [runSync])
 
   // 승인된 휴가 → 캘린더 자동표시 (기간이 이번 달과 겹치는 건)
   const leaveQ = useQuery<LeaveRecord[]>(
@@ -105,7 +125,8 @@ export default function Calendar() {
         id: e.id,
         area: e.area,
         title: e.title,
-        ev: e.area === 'personal' ? e : undefined,
+        ev: e.area === 'personal' && !e.google_id ? e : undefined,
+        gev: e.google_id ? e : undefined,
       })
     }
     // 부서별 업무현황: start_date~due_date 범위를 이번 달 안에서 하루씩 전개(영역 색상)
@@ -209,9 +230,20 @@ export default function Calendar() {
               )
             })}
           </div>
+          {gstate !== 'off' && (
+            <button
+              className="btn txt"
+              style={{ marginLeft: 'auto', fontSize: 12, padding: '4px 6px', color: gstate === 'error' ? 'var(--danger, #b3261e)' : 'var(--ink-3, #777)', whiteSpace: 'nowrap' }}
+              disabled={gstate === 'syncing'}
+              title={gstate === 'error' ? gmsg : '구글 캘린더와 지금 동기화'}
+              onClick={() => void runSync()}
+            >
+              {gstate === 'syncing' ? '구글 캘린더 동기화 중…' : gstate === 'error' ? '⚠ 구글 동기화 실패 · 다시 시도' : '✓ 구글 캘린더 연동됨 · 지금 동기화'}
+            </button>
+          )}
           <button
             className="btn txt"
-            style={{ marginLeft: 'auto', color: 'var(--brand-ink)', fontWeight: 700, whiteSpace: 'nowrap', padding: '4px 6px' }}
+            style={{ marginLeft: gstate === 'off' ? 'auto' : 0, color: 'var(--brand-ink)', fontWeight: 700, whiteSpace: 'nowrap', padding: '4px 6px' }}
             onClick={() => setAddOpen(true)}
           >
             + 개인일정 등록
@@ -235,10 +267,10 @@ export default function Calendar() {
                   {isToday && <span style={{ fontSize: 8, color: 'var(--brand)' }}> 오늘</span>}
                 </span>
                 {evs.map((e) => {
-                  const clickable = !!(e.ev || e.task || e.leave)
+                  const clickable = !!(e.ev || e.task || e.leave || e.gev)
                   const onClick = e.ev
                     ? () => setEditEv(e.ev!)
-                    : e.task || e.leave
+                    : e.task || e.leave || e.gev
                     ? () => setDetail(e)
                     : undefined
                   return (
@@ -275,6 +307,7 @@ export default function Calendar() {
             setAddOpen(false)
             setEditEv(null)
             evQ.reload()
+            void runSync()
           }}
         />
       )}
@@ -301,7 +334,7 @@ function EventDetailModal({
 }) {
   const tk = item.task
   const lv = item.leave
-  const kind = tk ? '업무 일정' : lv ? '휴가' : '일정'
+  const kind = tk ? '업무 일정' : lv ? '휴가' : item.gev ? '구글 캘린더 일정' : '일정'
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
@@ -328,6 +361,15 @@ function EventDetailModal({
               <Field l="마감일" v={dateOnly(tk.due_date) || '—'} />
               <Field l="등록일" v={dateOnly(tk.reg_date) || '—'} />
               {tk.src && <Field l="출처" v={tk.src} />}
+            </div>
+          )}
+          {item.gev && (
+            <div className="field-grid">
+              <Field l="날짜" v={dateOnly(item.gev.date)} />
+              <Field l="출처" v="구글 캘린더에서 가져온 일정" />
+              <div style={{ gridColumn: '1 / -1', fontSize: 12.5, color: 'var(--ink-3, #777)' }}>
+                수정·삭제는 구글 캘린더에서 해 주세요. 다음 동기화 때 곳간에 반영됩니다.
+              </div>
             </div>
           )}
           {lv && (

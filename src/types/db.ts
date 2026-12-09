@@ -344,6 +344,8 @@ export interface GotganEvent {
   area: string | null
   title: string
   employee_id: string | null
+  google_id?: string | null // 구글 캘린더에서 가져온 일정 (읽기 전용)
+  gsync?: string | null
 }
 
 export interface Meeting {

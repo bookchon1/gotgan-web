@@ -195,12 +195,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signInByName(name, password) {
       markActive()
+      // 초기 비밀번호(0000)로 처음 로그인하는 직원은 계정을 자동으로 만들어 연결 (서버 함수)
+      if (password === '0000') {
+        try {
+          await fetch('/api/account', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ action: 'ensure', name: name.trim(), password }),
+          })
+        } catch {
+          /* 서버 함수가 없으면(로컬 개발 등) 기존 방식으로 진행 */
+        }
+      }
       // 이름 → 로그인 이메일 (RPC). 미등록이면 안내.
       const { data: email, error: rpcErr } = await supabase.rpc('login_email_for_name', {
         p_name: name.trim(),
       })
       if (rpcErr) return { error: rpcErr.message }
-      if (!email) return { error: '등록되지 않은 이름이거나 로그인 계정이 아직 없습니다.' }
+      if (!email) return { error: '등록되지 않은 이름이거나 구글 이메일이 등록되지 않았습니다. 인사관리에서 구글 이메일을 등록해 주세요.' }
       const { error } = await supabase.auth.signInWithPassword({
         email: email as string,
         password,

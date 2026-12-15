@@ -357,6 +357,7 @@ function EmpCardModal({
         gender: form.gender || null,
         phone: form.phone || null,
         email: form.email || null,
+        login_email: (form.login_email ?? '').trim().toLowerCase() || null,
         address: form.address || null,
         emergency_name: form.emergency_name || null,
         emergency_phone: form.emergency_phone || null,
@@ -368,8 +369,29 @@ function EmpCardModal({
       .eq('id', form.id)
     if (error) {
       setSaving(false)
-      setMsg('저장 실패: ' + error.message)
+      setMsg(
+        /login_email/.test(error.message) && /duplicate|unique/i.test(error.message)
+          ? '저장 실패: 이미 다른 직원에게 등록된 구글 이메일입니다.'
+          : '저장 실패: ' + error.message,
+      )
       return
+    }
+
+    // 구글 이메일을 바꿨고 이미 로그인 계정이 있으면, 로그인 이메일도 함께 맞춘다(서버 함수)
+    const newLogin = (form.login_email ?? '').trim().toLowerCase()
+    if (newLogin && newLogin !== (emp.login_email ?? '').toLowerCase() && emp.auth_user_id) {
+      try {
+        const { data: ses } = await supabase.auth.getSession()
+        const r = await fetch('/api/account', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', Authorization: `Bearer ${ses.session?.access_token ?? ''}` },
+          body: JSON.stringify({ action: 'sync', employee_id: form.id }),
+        })
+        const j = await r.json().catch(() => null)
+        if (j && j.ok === false) setMsg('저장됨 · 단, 로그인 이메일 변경 실패: ' + (j.error || ''))
+      } catch {
+        /* 서버 함수 없음 — 무시 */
+      }
     }
 
     // 입사일이 바뀌면 발령이력의 '입사' 기록도 함께 맞춘다.
@@ -512,6 +534,15 @@ function EmpCardModal({
               </Field>
               <Field label="이메일">
                 <input className="ctl" value={form.email ?? ''} onChange={(e) => set('email', e.target.value)} />
+              </Field>
+              <Field label="구글 이메일 (로그인·일정표)" full>
+                <input
+                  className="ctl"
+                  type="email"
+                  placeholder="예: name@gmail.com — 등록하면 이름 + 초기비밀번호 0000 으로 바로 로그인할 수 있습니다"
+                  value={form.login_email ?? ''}
+                  onChange={(e) => set('login_email', e.target.value)}
+                />
               </Field>
               <Field label="주소" full>
                 <input className="ctl" value={form.address ?? ''} onChange={(e) => set('address', e.target.value)} />

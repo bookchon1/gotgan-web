@@ -27,6 +27,7 @@ export interface Employee {
   is_root: boolean
   status: '재직' | '휴직' | '퇴직'
   email: string | null
+  login_email?: string | null // 구글 이메일 — 로그인·일정표 공유용
   phone: string | null
   sort: number
   // --- 상세 인사카드(대기업형) 확장 필드 ---

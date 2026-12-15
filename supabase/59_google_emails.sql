@@ -10,7 +10,9 @@ from (values
   ('김성헌', 'sferty710@gmail.com'),
   ('김유미', 'ymjj258@gmail.com'),
   ('박주희', 'joohee3394@gmail.com'),
-  ('이윤정', 'jung2357@gmail.com')
+  ('이윤정', 'jung2357@gmail.com'),
+  ('이규리', 'assam522@gmail.com'),
+  ('손문양', 'shonzaka@gmail.com')
 ) as v(name, email)
 where e.name = v.name and e.status = '재직';
 
@@ -18,5 +20,5 @@ where e.name = v.name and e.status = '재직';
 select name as 직원, login_email as 구글이메일,
        (auth_user_id is not null) as 로그인계정있음
 from public.employees
-where name in ('김다래','김도래','김민겸','김성헌','김유미','박주희','이윤정')
+where name in ('김다래','김도래','김민겸','김성헌','김유미','박주희','이윤정','이규리','손문양')
 order by sort;

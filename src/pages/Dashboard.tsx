@@ -336,65 +336,30 @@ export default function Dashboard() {
       </div>
       {noticeOpen && <NoticeViewModal n={noticeOpen} onClose={() => setNoticeOpen(null)} />}
 
-      {/* 업무 중심 KPI */}
-      <div className="stats">
-        <div className="stat" role="link" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => nav(`/tasks/${myArea}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/tasks/${myArea}`)}>
-          <div>
-            <div className="lbl">내 업무</div>
-            <div className="val tnum">
-              {taskQ.loading ? '…' : kpi.mine}
-              <small>건</small>
-            </div>
-            <div className="sub">등록된 업무</div>
-          </div>
-          <span className="si sage">
-            <Icon name="tasks" size={21} />
-          </span>
-        </div>
-        <div className="stat" role="link" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => nav(`/tasks/${myArea}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/tasks/${myArea}`)}>
-          <div>
-            <div className="lbl">진행 중</div>
-            <div className="val tnum">
-              {taskQ.loading ? '…' : kpi.prog}
-              <small>건</small>
-            </div>
-            <div className="sub">지금 이어가는 일</div>
-          </div>
-          <span className="si blue">
-            <Icon name="clock" size={21} />
-          </span>
-        </div>
-        <div className="stat" role="link" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => nav(`/tasks/${myArea}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/tasks/${myArea}`)}>
-          <div>
-            <div className="lbl">완료한 업무</div>
-            <div className="val tnum">
-              {taskQ.loading ? '…' : kpi.done}
-              <small>건</small>
-            </div>
-            <div className="sub">차곡차곡 쌓인 성과</div>
-          </div>
-          <span className="si sand">
-            <Icon name="approval" size={21} />
-          </span>
-        </div>
-        <div className="stat dark" role="link" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => nav('/approvals')} onKeyDown={(e) => e.key === 'Enter' && nav('/approvals')}>
-          <div>
-            <div className="lbl">결재대기</div>
-            <div className="val tnum">
-              {apQ.loading || lineQ.loading ? '…' : pendingCount}
-              <small>건</small>
-            </div>
-            <div className="sub">내 차례</div>
-          </div>
-          <span className="si">
-            <Icon name="approval" size={21} />
-          </span>
-        </div>
+      {/* 내 현황 — 한 줄 요약 */}
+      <div className="dash-kpi">
+        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
+          <span className="dk-l">내 업무</span>
+          <b className="tnum">{taskQ.loading ? '…' : kpi.mine}</b>
+        </button>
+        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
+          <span className="dk-l">진행 중</span>
+          <b className="tnum">{taskQ.loading ? '…' : kpi.prog}</b>
+        </button>
+        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
+          <span className="dk-l">완료</span>
+          <b className="tnum">{taskQ.loading ? '…' : kpi.done}</b>
+        </button>
+        <button className={`dk dk-ap${pendingCount > 0 ? ' on' : ''}`} onClick={() => nav('/approvals')}>
+          <span className="dk-l">내 결재 차례</span>
+          <b className="tnum">{apQ.loading || lineQ.loading ? '…' : pendingCount}</b>
+        </button>
       </div>
 
       <div className="cols" style={{ gridTemplateColumns: '1fr' }}>
         <div className="col">
-          {/* 전체 업무현황 */}
+          {/* 전체 업무현황 — 진행 중인 업무가 있을 때만 */}
+          {(taskQ.loading || tableTasks.length > 0) && (
           <section className="panel">
             <div className="panel-h">
               <div>
@@ -468,6 +433,7 @@ export default function Dashboard() {
               </table>
             </div>
           </section>
+          )}
 
           {/* 최근 문서 */}
           <section className="panel">

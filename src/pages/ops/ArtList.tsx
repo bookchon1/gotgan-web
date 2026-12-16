@@ -121,7 +121,7 @@ function basisYear(p: ArtProject, basis: 'done' | 'start'): number | null {
 
 export default function ArtList() {
   const navigate = useNavigate()
-  const [stFilter, setStFilter] = useState<'all' | 'prog' | 'done'>('prog')
+  const [stFilter, setStFilter] = useState<'all' | 'plan' | 'prog' | 'done'>('prog')
   const [yearFilter, setYearFilter] = useState('all') // 'all' | '2026' ...
   const [yearBasis, setYearBasis] = useState<'' | 'done' | 'start'>('') // '' = 구분 없음(착공·준공 어느 쪽이든)
   const [addOpen, setAddOpen] = useState(false)
@@ -178,7 +178,15 @@ export default function ArtList() {
   const list = useMemo(
     () =>
       all
-        .filter((p) => (stFilter === 'all' ? true : stFilter === 'done' ? p.status === '완료' : p.status === '진행' || p.status === '예정'))
+        .filter((p) =>
+          stFilter === 'all'
+            ? true
+            : stFilter === 'done'
+            ? p.status === '완료'
+            : stFilter === 'plan'
+            ? p.status === '예정'
+            : p.status === '진행',
+        )
         .filter((p) => {
           if (yearFilter === 'all') return true
           const yy = Number(yearFilter)
@@ -240,7 +248,7 @@ export default function ArtList() {
           </div>
           <div className="r" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
             <div className="seg-text">
-              {([['all', '전체'], ['prog', '진행·예정'], ['done', '완료']] as const).map(([k, l]) => (
+              {([['all', '전체'], ['plan', '예정'], ['prog', '진행'], ['done', '완료']] as const).map(([k, l]) => (
                 <button key={k} className={stFilter === k ? 'on' : ''} onClick={() => setStFilter(k)}>
                   {l}
                 </button>

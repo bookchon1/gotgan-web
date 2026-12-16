@@ -23,6 +23,7 @@ export default function Topbar({ onToggleSidebar }: { onToggleSidebar: () => voi
       </button>
       {/* 상단 위치 표시(브레드크럼): 섹션 › 현재 화면 */}
       <div className="bc">
+        {loc.pathname !== '/' && (<>
         <strong>{crumb.main}</strong>
         {crumb.extra && (
           <>
@@ -31,6 +32,7 @@ export default function Topbar({ onToggleSidebar }: { onToggleSidebar: () => voi
             <strong style={{ color: 'var(--gold, #A9781F)' }}>{crumb.extra}</strong>
           </>
         )}
+        </>)}
       </div>
       <div className="tr">
         <span className="pl">

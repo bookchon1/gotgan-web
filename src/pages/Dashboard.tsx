@@ -351,7 +351,7 @@ export default function Dashboard() {
           <b className="tnum">{taskQ.loading ? '…' : kpi.done}</b>
         </button>
         <button className={`dk dk-ap${pendingCount > 0 ? ' on' : ''}`} onClick={() => nav('/approvals')}>
-          <span className="dk-l">내 결재 차례</span>
+          <span className="dk-l">결재대기</span>
           <b className="tnum">{apQ.loading || lineQ.loading ? '…' : pendingCount}</b>
         </button>
       </div>

@@ -1702,3 +1702,18 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .dn-tag{flex:none;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:2px 8px}
 .dash-2 .dash-notes .dn-row{padding:13px 4px}
 .dash-2 .dn-title{font-size:14.5px}
+
+/* 대시보드 — 한 화면에 들어오도록 높이 고정·압축 (넘치면 칸 안에서만 스크롤) */
+.dash-2{height:clamp(440px,calc(100vh - 270px),680px);margin-bottom:0}
+.dash-2>.panel{min-height:0;overflow:auto;padding-top:14px;padding-bottom:10px}
+.dash-side{min-height:0;overflow:auto}
+.dash-side>.panel{flex:none;padding-top:12px;padding-bottom:6px}
+.dash-side .panel-h{margin-bottom:4px}
+.dash-side .panel-h h2{font-size:14px}
+.dash-side .panel-h p{display:none}
+.dash-side .dn-row{padding:7px 2px}
+.dash-side .dn-title{font-size:13px}
+.dash-side .dash-people{gap:8px}
+.dash-side .dp-h{margin-bottom:4px}
+.dash-side .dp-chip{padding:2px 9px;font-size:12px}
+.dash-side .t-sub{padding:8px 0!important}

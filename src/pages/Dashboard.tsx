@@ -317,7 +317,7 @@ export default function Dashboard() {
           to="/approvals?folder=received"
           loading={apLoading}
           total={apprBoxes.received.length}
-          items={apprBoxes.received.slice(0, 3).map((r) => ({ id: r.id, title: r.title, sub: r.sub, date: r.date }))}
+          items={apprBoxes.received.slice(0, 2).map((r) => ({ id: r.id, title: r.title, sub: r.sub, date: r.date }))}
           empty="받은 문서가 없습니다."
           nav={nav}
         />
@@ -327,7 +327,7 @@ export default function Dashboard() {
           to="/approvals?folder=drafted"
           loading={apLoading}
           total={apprBoxes.drafted.length}
-          items={apprBoxes.drafted.slice(0, 3).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
+          items={apprBoxes.drafted.slice(0, 2).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
           empty="상신한 문서가 없습니다."
           nav={nav}
         />
@@ -338,7 +338,7 @@ export default function Dashboard() {
           loading={apLoading}
           total={apprBoxes.pending.length}
           hot
-          items={apprBoxes.pending.slice(0, 3).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.urgent ? '긴급' : a.kind, date: (a.req_date ?? '').slice(0, 10) }))}
+          items={apprBoxes.pending.slice(0, 2).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.urgent ? '긴급' : a.kind, date: (a.req_date ?? '').slice(0, 10) }))}
           empty="결재할 문서가 없습니다."
           nav={nav}
         />

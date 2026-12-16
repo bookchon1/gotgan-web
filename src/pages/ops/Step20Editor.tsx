@@ -92,6 +92,9 @@ export function Step20Editor({
   const [busy, setBusy] = useState(false)
   const [addPos, setAddPos] = useState(steps.length + 1)
   const [addName, setAddName] = useState('')
+  // 드래그로 순서 변경 (편집 모드)
+  const [dragIdx, setDragIdx] = useState<number | null>(null)
+  const [overIdx, setOverIdx] = useState<number | null>(null)
   // 메모 입력 중 내용(미등록)은 새로고침·재배포 때 사라지지 않도록 이 브라우저에 임시 보관
   const draftKey = `gotgan:stepdraft:${projectId}`
   const [cmtDraft, setCmtDraft] = useState<Record<string, string>>(() => {
@@ -160,6 +163,20 @@ export function Step20Editor({
     const tmp = arr[idx]
     arr[idx] = arr[j]
     arr[j] = tmp
+    await resequence(arr)
+    setBusy(false)
+    onChanged()
+  }
+
+  // 드래그해서 놓은 위치로 공정 이동 (from → to)
+  async function dropTo(from: number, to: number) {
+    setDragIdx(null)
+    setOverIdx(null)
+    if (from === to || from < 0 || to < 0 || from >= steps.length || to >= steps.length) return
+    setBusy(true)
+    const arr = [...steps]
+    const [item] = arr.splice(from, 1)
+    arr.splice(to, 0, item)
     await resequence(arr)
     setBusy(false)
     onChanged()
@@ -249,7 +266,7 @@ export function Step20Editor({
             className={`btn ${edit ? 'pri' : 'sec'}`}
             onClick={() => (edit ? saveAll() : setEdit(true))}
             disabled={busy}
-            title="공정 추가·삭제·이름·순서 변경 (상태·날짜·메모는 편집 없이 바로 수정·저장)"
+            title="공정 추가·삭제·이름 변경, 끌어서 순서 변경 (상태·날짜·메모는 편집 없이 바로 수정·저장)"
           >
             {edit ? '저장' : '편집'}
           </button>
@@ -270,9 +287,47 @@ export function Step20Editor({
           const cls = s.status === 'done' ? 'done' : s.status === 'prog' ? 'prog' : s.status === 'na' ? 'na' : ''
           const cmts = cmtByStep[s.id] ?? []
           return (
-            <div className={`s20c ${cls}`} key={s.id}>
+            <div
+              className={`s20c ${cls}${edit && dragIdx === i ? ' dragging' : ''}${edit && dragIdx !== null && overIdx === i && dragIdx !== i ? (dragIdx < i ? ' over-below' : ' over-above') : ''}`}
+              key={s.id}
+              onDragOver={(e) => {
+                if (!edit || dragIdx === null) return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+                if (overIdx !== i) setOverIdx(i)
+              }}
+              onDrop={(e) => {
+                if (!edit || dragIdx === null) return
+                e.preventDefault()
+                void dropTo(dragIdx, i)
+              }}
+            >
               <div className="s20-main">
                 <div className="top">
+                  {edit && (
+                    <span
+                      className="s20grip"
+                      title="끌어서 순서 변경"
+                      draggable={!busy}
+                      onDragStart={(e) => {
+                        const row = (e.currentTarget as HTMLElement).closest('.s20c') as HTMLElement | null
+                        e.dataTransfer.effectAllowed = 'move'
+                        e.dataTransfer.setData('text/plain', String(i))
+                        if (row) e.dataTransfer.setDragImage(row, 20, 20)
+                        setDragIdx(i)
+                      }}
+                      onDragEnd={() => {
+                        setDragIdx(null)
+                        setOverIdx(null)
+                      }}
+                    >
+                      <svg width="12" height="14" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true">
+                        <circle cx="3" cy="3" r="1.3" /><circle cx="9" cy="3" r="1.3" />
+                        <circle cx="3" cy="8" r="1.3" /><circle cx="9" cy="8" r="1.3" />
+                        <circle cx="3" cy="13" r="1.3" /><circle cx="9" cy="13" r="1.3" />
+                      </svg>
+                    </span>
+                  )}
                   <span className="num">{i + 1}</span>
                   {edit ? (
                     <input

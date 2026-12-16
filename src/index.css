@@ -461,6 +461,12 @@ tr:last-child td{border-bottom:0}
 .s20c.done{background:var(--ok-soft);border-color:var(--ok)}
 .s20c.prog{background:var(--warn-soft);border-color:var(--warn)}
 .s20c.na{opacity:.55}
+.s20c .s20grip{display:inline-grid;place-items:center;width:18px;height:22px;color:var(--muted);cursor:grab;flex:none;border-radius:4px}
+.s20c .s20grip:hover{background:var(--line-2);color:var(--ink)}
+.s20c .s20grip:active{cursor:grabbing}
+.s20c.dragging{opacity:.45}
+.s20c.over-above{box-shadow:0 -3px 0 0 var(--brand)}
+.s20c.over-below{box-shadow:0 3px 0 0 var(--brand)}
 .s20c .s20-main{display:flex;flex-direction:column;gap:8px;min-width:0}
 .s20c .top{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700}
 .s20c .top .num{width:19px;height:19px;border-radius:5px;background:var(--line-2);color:var(--muted);font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}

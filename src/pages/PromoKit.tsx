@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { shrinkImage } from '../lib/imageShrink'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner } from '../components/States'
@@ -209,9 +210,10 @@ export function PromoKit({ canManage, pack, setPack }: {
               .insert({ title, share_scope: '전사', dept_key: 'promotion', folder_id: fid, owner_id: me.id, updated_at: new Date().toISOString() }).select('id').single()
             if (error || !data) throw error ?? new Error('등록 실패')
             const path = `${data.id}/${Date.now()}_${i}.${ext}`
-            const { error: upErr } = await supabase.storage.from('documents').upload(path, f, { upsert: true, contentType: f.type || undefined })
+            const upFile = await shrinkImage(f) // 큰 사진은 화면·인쇄용 크기로 줄여서 저장
+            const { error: upErr } = await supabase.storage.from('documents').upload(path, upFile, { upsert: true, contentType: upFile.type || undefined })
             if (upErr) { await supabase.from('documents').delete().eq('id', data.id); throw upErr }
-            const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: fileName, file_size: f.size }).eq('id', data.id)
+            const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: fileName, file_size: upFile.size }).eq('id', data.id)
             if (pErr) throw pErr
           } catch (e) { fails.push(`${f.name} (${e instanceof Error ? e.message : '실패'})`) }
         }

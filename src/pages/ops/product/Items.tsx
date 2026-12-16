@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LoadingRow, EmptyRow } from '../../../components/States'
 import { supabase } from '../../../lib/supabase'
+import { shrinkImage } from '../../../lib/imageShrink'
 import { won } from '../../../lib/format'
 import { PurchaseHistModal } from '../PurchaseHistModal'
 import { OrderExpenseModal } from './OrderModal'
@@ -295,7 +296,8 @@ export function ItemDrawer({ kind, item, all, isAdmin, onClose, onSaved }: {
     if (error) { setErr(error.message); return }
     onSaved()
   }
-  async function upload(file: File) {
+  async function upload(file0: File) {
+    const file = await shrinkImage(file0) // 큰 사진은 화면·인쇄용 크기로 줄여서 저장
     const ext = (file.name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1] ?? 'jpg').toLowerCase()
     const path = `${item?.item_id ?? 'new'}/${Date.now()}.${ext}`
     const { error } = await supabase.storage.from('product-images').upload(path, file, { upsert: true, contentType: file.type || undefined })

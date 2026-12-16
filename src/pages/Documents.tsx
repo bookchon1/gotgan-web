@@ -4,6 +4,7 @@ import { AREAS } from '../data/areas'
 import { PageHead } from '../components/PageHead'
 import { ErrorBanner, LoadingRow, EmptyRow } from '../components/States'
 import { supabase } from '../lib/supabase'
+import { shrinkImage } from '../lib/imageShrink'
 import { useQuery } from '../lib/useQuery'
 import { mmdd } from '../lib/format'
 import { useAuth } from '../lib/auth'
@@ -236,9 +237,10 @@ function DeptDocs({ area, label, tabs, pack, setPack }: { area: string; label: s
           // 저장소 경로는 영문·숫자만(한글·특수문자 키 거부 방지). 원본 이름은 file_name 에 보관
           const ext = (it.name.match(/\.([A-Za-z0-9]{1,8})$/)?.[1] ?? 'bin').toLowerCase()
           const path = `${data.id}/${Date.now()}_${done}.${ext}`
-          const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, it.file, { upsert: true, contentType: it.file.type || undefined })
+          const upFile = await shrinkImage(it.file) // 큰 사진은 화면·인쇄용 크기로 줄여서 저장
+          const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, upFile, { upsert: true, contentType: upFile.type || undefined })
           if (upErr) { await supabase.from('documents').delete().eq('id', data.id); throw upErr }
-          const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: it.name, file_size: it.file.size }).eq('id', data.id)
+          const { error: pErr } = await supabase.from('documents').update({ file_path: path, file_name: it.name, file_size: upFile.size }).eq('id', data.id)
           if (pErr) throw pErr
           exist.add(`${fid ?? ''}|${it.name}`)
           done++
@@ -515,11 +517,12 @@ function DocEditModal({ doc, meId, folders, deptKey, defaultScope, defaultFolder
       if (file && docId) {
         const safe = file.name.replace(/[^\w.\-가-힣]/g, '_')
         const path = `${docId}/${Date.now()}_${safe}`
-        const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: true })
+        const upFile = await shrinkImage(file) // 큰 사진은 화면·인쇄용 크기로 줄여서 저장
+        const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, upFile, { upsert: true })
         if (upErr) throw upErr
         // 기존 파일 교체 시 이전 파일 삭제
         if (doc?.file_path) await supabase.storage.from(BUCKET).remove([doc.file_path])
-        filePatch = { file_path: path, file_name: file.name, file_size: file.size }
+        filePatch = { file_path: path, file_name: file.name, file_size: upFile.size }
       } else if (removeFile && doc?.file_path) {
         await supabase.storage.from(BUCKET).remove([doc.file_path])
         filePatch = { file_path: null, file_name: null, file_size: null }

@@ -1677,7 +1677,7 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .week div .wk-tag{display:block;font-style:normal;font-size:9.5px;font-weight:800;line-height:1.25;color:var(--brand-ink);margin:3px 2px 0}
 .week div.cur .wk-tag{color:#fff}
 .wk-today{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--brand-ink);display:flex;align-items:center;gap:6px}
-.dash-2{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+.dash-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
 @media(max-width:900px){.dash-2{grid-template-columns:1fr}}
 .dash-notes{display:flex;flex-direction:column}
 .dn-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line-2);padding:10px 2px;cursor:pointer;font:inherit;color:inherit}
@@ -1697,10 +1697,8 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 
 
 /* 대시보드 — 결재 3종 · 큰 공지 */
-.dash-ap3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
-@media(max-width:1000px){.dash-ap3{grid-template-columns:1fr}}
+.dash-side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .apbox.hot{border-color:var(--brand-ink);box-shadow:0 0 0 1px var(--brand-ink) inset}
 .dn-tag{flex:none;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:2px 8px}
 .dash-2 .dash-notes .dn-row{padding:13px 4px}
 .dash-2 .dn-title{font-size:14.5px}
-.dash-2>.panel:first-child{min-height:380px}

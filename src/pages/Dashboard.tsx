@@ -280,41 +280,6 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 결재 — 받은문서 · 상신문서 · 결재문서 */}
-      <div className="dash-ap3">
-        <ApBox
-          title="받은문서"
-          desc="수신·참조된 문서"
-          to="/approvals?folder=received"
-          loading={apLoading}
-          total={apprBoxes.received.length}
-          items={apprBoxes.received.slice(0, 5).map((r) => ({ id: r.id, title: r.title, sub: r.sub, date: r.date }))}
-          empty="받은 문서가 없습니다."
-          nav={nav}
-        />
-        <ApBox
-          title="상신문서"
-          desc="내가 결재 올린 문서"
-          to="/approvals?folder=drafted"
-          loading={apLoading}
-          total={apprBoxes.drafted.length}
-          items={apprBoxes.drafted.slice(0, 5).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
-          empty="상신한 문서가 없습니다."
-          nav={nav}
-        />
-        <ApBox
-          title="결재문서"
-          desc="내가 결재할 문서"
-          to="/approvals?folder=pending"
-          loading={apLoading}
-          total={apprBoxes.pending.length}
-          hot
-          items={apprBoxes.pending.slice(0, 5).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.urgent ? '긴급' : a.kind, date: (a.req_date ?? '').slice(0, 10) }))}
-          empty="결재할 문서가 없습니다."
-          nav={nav}
-        />
-      </div>
-
       {/* 공지사항 · 함께하는 사람들(휴가·생일) */}
       <div className="dash-2">
         <section className="panel">
@@ -342,6 +307,7 @@ export default function Dashboard() {
           </div>
         </section>
 
+        <div className="dash-side">
         <section className="panel">
           <div className="panel-h">
             <div>
@@ -390,6 +356,39 @@ export default function Dashboard() {
             </div>
           </div>
         </section>
+
+        <ApBox
+          title="받은문서"
+          desc="수신·참조된 문서"
+          to="/approvals?folder=received"
+          loading={apLoading}
+          total={apprBoxes.received.length}
+          items={apprBoxes.received.slice(0, 3).map((r) => ({ id: r.id, title: r.title, sub: r.sub, date: r.date }))}
+          empty="받은 문서가 없습니다."
+          nav={nav}
+        />
+        <ApBox
+          title="상신문서"
+          desc="내가 결재 올린 문서"
+          to="/approvals?folder=drafted"
+          loading={apLoading}
+          total={apprBoxes.drafted.length}
+          items={apprBoxes.drafted.slice(0, 3).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
+          empty="상신한 문서가 없습니다."
+          nav={nav}
+        />
+        <ApBox
+          title="결재문서"
+          desc="내가 결재할 문서"
+          to="/approvals?folder=pending"
+          loading={apLoading}
+          total={apprBoxes.pending.length}
+          hot
+          items={apprBoxes.pending.slice(0, 3).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.urgent ? '긴급' : a.kind, date: (a.req_date ?? '').slice(0, 10) }))}
+          empty="결재할 문서가 없습니다."
+          nav={nav}
+        />
+              </div>
       </div>
       {noticeOpen && <NoticeViewModal n={noticeOpen} onClose={() => setNoticeOpen(null)} />}
 

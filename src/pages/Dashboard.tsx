@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PageHead } from '../components/PageHead'
 import { Icon } from '../components/Icon'
@@ -7,7 +7,8 @@ import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
 import { AREAS } from '../data/areas'
 import { dateOnly } from '../lib/format'
-import type { WorkTask, Employee, GotganDocument, Approval, ApprovalLine } from '../types/db'
+import { NoticeViewModal } from './Notices'
+import type { WorkTask, Employee, GotganDocument, Approval, ApprovalLine, Notice } from '../types/db'
 
 /* 영역 메타 (색상·라벨·세부) */
 const AREA_META: Record<string, { label: string; color: string }> = Object.fromEntries(
@@ -23,6 +24,13 @@ const ST_CHIP: Record<string, [string, string]> = {
   done: ['c-done', '완료'],
 }
 const SCOPE_BADGE: Record<string, string> = { 전사: 'badge green', 선택: 'badge blue', 개인: 'badge' }
+
+/* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
+const WEEKLY: Record<number, { tag: string; msg: string }> = {
+  1: { tag: '전체 주간회의', msg: '오늘은 전체 주간회의가 있는 날입니다.' },
+  5: { tag: '청소·분리수거', msg: '오늘은 청소 및 분리수거 하는 날입니다.' },
+}
+interface LeaveRow { employee_id: string; employee_name: string; leave_type: string; start_date: string; end_date: string }
 
 /* ── 날짜 유틸 (브라우저 로컬 = 사용자 시간대) ── */
 const WD = ['일', '월', '화', '수', '목', '금', '토']
@@ -89,6 +97,24 @@ export default function Dashboard() {
     [],
   )
 
+  // 공지사항 (고정 → 최신 순 5건)
+  const noticeQ = useQuery<Notice[]>(
+    async () => await supabase.from('notices').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(5),
+    [],
+  )
+  const [noticeOpen, setNoticeOpen] = useState<Notice | null>(null)
+  // 재직자 생일(월-일)
+  const bdayQ = useQuery<{ id: string; name: string; birth_md: string | null }[]>(
+    async () => await supabase.from('employees').select('id,name,birth_md').eq('status', '재직').not('birth_md', 'is', null),
+    [],
+  )
+  // 오늘~이번 주 일요일까지 승인된 휴가 (SQL 60 함수: 이름·종류·기간만)
+  const weekEndYmd = ymd(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6))
+  const leaveQ = useQuery<LeaveRow[]>(
+    async () => await supabase.rpc('dash_leaves', { p_from: todayYmd, p_to: weekEndYmd }),
+    [todayYmd, weekEndYmd],
+  )
+
   const empName = useMemo(
     () => Object.fromEntries((empQ.data ?? []).map((e) => [e.id, e.name])),
     [empQ.data],
@@ -144,6 +170,30 @@ export default function Dashboard() {
 
   const docs = docQ.data ?? []
 
+  // 휴가자: 오늘 / 이번 주(오늘 이후 시작)
+  const leaves = leaveQ.data ?? []
+  const leaveToday = leaves.filter((l) => dateOnly(l.start_date) <= todayYmd && dateOnly(l.end_date) >= todayYmd)
+  const leaveWeek = leaves.filter((l) => dateOnly(l.start_date) > todayYmd)
+  // 생일: 이번 달 (지난 날 포함, 오늘 강조)
+  const bdays = useMemo(() => {
+    const m = now.getMonth() + 1
+    return (bdayQ.data ?? [])
+      .map((e) => {
+        const mm = /^(\d{1,2})[-./](\d{1,2})$/.exec((e.birth_md ?? '').trim())
+        return mm ? { name: e.name, m: Number(mm[1]), d: Number(mm[2]) } : null
+      })
+      .filter((x): x is { name: string; m: number; d: number } => !!x && x.m === m)
+      .sort((a, b) => a.d - b.d)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bdayQ.data, todayYmd])
+  const weekly = WEEKLY[now.getDay()]
+  const rangeLabel = (l: LeaveRow) => {
+    const a = dateOnly(l.start_date).slice(5)
+    const b = dateOnly(l.end_date).slice(5)
+    return a === b ? a : `${a}~${b}`
+  }
+  const notices = noticeQ.data ?? []
+
   return (
     <div className="page on" id="p-dashboard">
       <PageHead
@@ -172,6 +222,11 @@ export default function Dashboard() {
             <div className="today-date" style={{ marginTop: 2 }}>
               {now.getMonth() + 1}월 <b className="tnum">{now.getDate()}</b> {WD[now.getDay()]}요일
             </div>
+            {weekly && (
+              <div className="wk-today">
+                <Icon name={now.getDay() === 1 ? 'users' : 'check'} size={13} className="icon" /> {weekly.msg}
+              </div>
+            )}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 7 }}>
             <button
@@ -196,12 +251,90 @@ export default function Dashboard() {
               <div key={i} className={cur ? 'cur' : undefined}>
                 <small>{WD[d.getDay()]}</small>
                 <strong>{d.getDate()}</strong>
-                <i />
+                {WEEKLY[d.getDay()] ? <em className="wk-tag">{WEEKLY[d.getDay()].tag}</em> : <i />}
               </div>
             )
           })}
         </div>
       </section>
+
+      {/* 공지사항 · 함께하는 사람들(휴가·생일) */}
+      <div className="dash-2">
+        <section className="panel">
+          <div className="panel-h">
+            <div>
+              <h2>공지사항</h2>
+            </div>
+            <button className="btn txt r" onClick={() => nav('/notices')}>
+              전체 보기 ›
+            </button>
+          </div>
+          <div className="dash-notes">
+            {notices.map((n) => (
+              <button key={n.id} className="dn-row" onClick={() => setNoticeOpen(n)}>
+                <span className="dn-pin">{n.pinned ? '📌' : ''}</span>
+                <span className="dn-title">{n.title}</span>
+                <span className="dn-date tnum">{dateOnly(n.created_at).slice(5)}</span>
+              </button>
+            ))}
+            {!noticeQ.loading && notices.length === 0 && (
+              <div className="t-sub" style={{ padding: '18px 0', textAlign: 'center' }}>
+                {noticeQ.error && noticeQ.error !== 'config' ? '공지사항을 불러오지 못했습니다. (SQL 60번 실행 필요)' : '등록된 공지가 없습니다.'}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-h">
+            <div>
+              <h2>함께하는 사람들</h2>
+            </div>
+          </div>
+          <div className="dash-people">
+            <div className="dp-sec">
+              <div className="dp-h">🌴 오늘 휴가</div>
+              {leaveToday.length ? (
+                <div className="dp-chips">
+                  {leaveToday.map((l, i) => (
+                    <span className="dp-chip" key={i}>
+                      {l.employee_name} <small>{l.leave_type}</small>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="t-sub">{leaveQ.error ? '불러오지 못했습니다 (SQL 60번 실행 필요)' : '오늘 휴가자가 없습니다.'}</div>
+              )}
+              {leaveWeek.length > 0 && (
+                <div className="dp-sub">
+                  이번 주 예정:{' '}
+                  {leaveWeek.map((l, i) => (
+                    <span key={i}>
+                      {i > 0 && ' · '}
+                      {l.employee_name} {rangeLabel(l)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="dp-sec">
+              <div className="dp-h">🎂 {now.getMonth() + 1}월 생일</div>
+              {bdays.length ? (
+                <div className="dp-chips">
+                  {bdays.map((b, i) => (
+                    <span className={`dp-chip${b.d === now.getDate() ? ' today' : ''}${b.d < now.getDate() ? ' past' : ''}`} key={i}>
+                      {b.name} <small>{b.m}/{b.d}{b.d === now.getDate() ? ' 오늘' : ''}</small>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="t-sub">이번 달 생일자가 없습니다.</div>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+      {noticeOpen && <NoticeViewModal n={noticeOpen} onClose={() => setNoticeOpen(null)} />}
 
       {/* 업무 중심 KPI */}
       <div className="stats">

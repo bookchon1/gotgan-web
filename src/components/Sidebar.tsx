@@ -204,6 +204,14 @@ export default function Sidebar({
 
         <NavLink
           className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
+          to="/notices"
+        >
+          <Icon name="bell" className="icon ic" />
+          <span>공지사항</span>
+        </NavLink>
+
+        <NavLink
+          className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
           to="/calendar"
         >
           <Icon name="calendar" className="icon ic" />

@@ -27,6 +27,7 @@ import Documents from './pages/Documents'
 import Outreach from './pages/Outreach'
 import MyPage from './pages/MyPage'
 import Partners from './pages/Partners'
+import Notices from './pages/Notices'
 import Users from './pages/admin/Users'
 import Security from './pages/admin/Security'
 import Activity from './pages/admin/Activity'
@@ -148,6 +149,7 @@ export default function App() {
           }
         />
         <Route path="/calendar" element={<Calendar />} />
+        <Route path="/notices" element={<Notices />} />
 
         {/* 관리자 */}
         <Route

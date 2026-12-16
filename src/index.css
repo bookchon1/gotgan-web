@@ -1672,3 +1672,25 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .pk-ext{margin-left:8px;font-size:12px;font-weight:600;color:var(--brand-ink);white-space:nowrap}
 .pk-ext:hover{text-decoration:underline}
 .pk-nas{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;word-break:break-all}
+
+/* 대시보드 — 정기 일정 · 공지 · 함께하는 사람들 */
+.week div .wk-tag{display:block;font-style:normal;font-size:9.5px;font-weight:800;line-height:1.25;color:var(--brand-ink);margin:3px 2px 0}
+.week div.cur .wk-tag{color:#fff}
+.wk-today{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--brand-ink);display:flex;align-items:center;gap:6px}
+.dash-2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:900px){.dash-2{grid-template-columns:1fr}}
+.dash-notes{display:flex;flex-direction:column}
+.dn-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line-2);padding:10px 2px;cursor:pointer;font:inherit;color:inherit}
+.dn-row:first-child{border-top:0}
+.dn-row:hover .dn-title{color:var(--brand-ink);text-decoration:underline}
+.dn-pin{width:18px;flex:none;font-size:12px}
+.dn-title{flex:1;min-width:0;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-date{flex:none;color:var(--muted);font-size:12px}
+.dash-people{display:flex;flex-direction:column;gap:14px}
+.dp-h{font-weight:800;font-size:12.5px;margin-bottom:7px}
+.dp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line-2)}
+.dp-chip small{font-size:11px;font-weight:600;color:var(--muted)}
+.dp-chip.today{background:var(--gold-soft,#fbf3dd);border-color:var(--gold,#c9a24a)}
+.dp-chip.past{opacity:.5}
+.dp-sub{margin-top:7px;font-size:12px;color:var(--muted)}

@@ -339,6 +339,16 @@ export interface DocumentFolder {
   created_at: string
 }
 
+export interface Notice {
+  id: string
+  title: string
+  body: string | null
+  pinned: boolean
+  author_id: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface GotganEvent {
   id: string
   date: string

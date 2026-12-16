@@ -1717,3 +1717,7 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .dash-side .dp-chip{padding:2px 9px;font-size:12px}
 .dash-side .t-sub{padding:8px 0!important}
 @media(max-width:900px){.dash-2>.panel:first-child{height:auto;min-height:0}}
+
+.ap-empty{margin-left:10px;font-size:12px;font-weight:500;color:var(--muted)}
+.dash-side .apbox .panel-h{align-items:center}
+.dash-side .apbox .dash-notes:empty{display:none}

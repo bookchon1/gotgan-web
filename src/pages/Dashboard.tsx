@@ -368,6 +368,7 @@ function ApBox({
         <div>
           <h2>
             {title} <span className="count">{loading ? '…' : total}</span>
+            {!loading && items.length === 0 && <span className="ap-empty">{empty}</span>}
           </h2>
           <p>{desc}</p>
         </div>
@@ -383,11 +384,6 @@ function ApBox({
             <span className="dn-date tnum">{it.date.slice(5)}</span>
           </button>
         ))}
-        {!loading && items.length === 0 && (
-          <div className="t-sub" style={{ padding: '16px 0', textAlign: 'center' }}>
-            {empty}
-          </div>
-        )}
       </div>
     </section>
   )

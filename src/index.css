@@ -1704,9 +1704,8 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .dash-2 .dn-title{font-size:14.5px}
 
 /* 대시보드 — 한 화면에 들어오도록 높이 고정·압축 (넘치면 칸 안에서만 스크롤) */
-.dash-2{height:clamp(440px,calc(100vh - 270px),680px);margin-bottom:0}
-.dash-2>.panel{min-height:0;overflow:auto;padding-top:14px;padding-bottom:10px}
-.dash-side{min-height:0;overflow:auto}
+.dash-2{margin-bottom:0}
+.dash-2>.panel:first-child{height:0;min-height:100%;overflow:auto;padding-top:14px;padding-bottom:10px}
 .dash-side>.panel{flex:none;padding-top:12px;padding-bottom:6px}
 .dash-side .panel-h{margin-bottom:4px}
 .dash-side .panel-h h2{font-size:14px}

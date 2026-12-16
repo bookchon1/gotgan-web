@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { PhotoShrinkPanel } from './PhotoShrink'
 
 // 역할별 접근 범위 (시안 matrix)
 const ROWS: [string, string, string][] = [
@@ -137,6 +138,7 @@ export default function Security() {
           200 = 접근 허용 · 403 = 서버에서 차단
         </p>
       </section>
+      <PhotoShrinkPanel />
     </div>
   )
 }

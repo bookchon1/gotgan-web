@@ -33,14 +33,14 @@ async function decode(f: File): Promise<{ src: CanvasImageSource; w: number; h: 
   return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) }
 }
 
-export async function shrinkImage(file: File): Promise<File> {
+export async function shrinkImage(file: File, minBytes: number = MIN_BYTES): Promise<File> {
   try {
     const kind = kindOf(file)
     if (!kind) return file
     const d = await decode(file)
     try {
       const big = Math.max(d.w, d.h)
-      if (big <= MAX_SIDE && file.size < MIN_BYTES) return file
+      if (big <= MAX_SIDE && file.size < minBytes) return file
       const scale = Math.min(1, MAX_SIDE / big)
       const w = Math.max(1, Math.round(d.w * scale))
       const h = Math.max(1, Math.round(d.h * scale))

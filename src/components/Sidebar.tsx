@@ -144,15 +144,10 @@ export default function Sidebar({
 
   return (
     <aside className={`sidebar${mobileOpen ? ' open' : ''}`} id="sb" onClick={onClose}>
-      <NavLink className="brand" to="/">
-        <span className="logo-mark">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span>
-          <b>곳간</b>
-        </span>
+      <NavLink className="brand brand-card" to="/">
+        <span className="bc-name">곳간</span>
+        <span className="bc-en">GOTGAN</span>
+        <span className="bc-tag">일과 살림을 쌓다</span>
       </NavLink>
 
       <nav>

@@ -1721,3 +1721,9 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .ap-empty{margin-left:10px;font-size:12px;font-weight:500;color:var(--muted)}
 .dash-side .apbox .panel-h{align-items:center}
 .dash-side .apbox .dash-notes:empty{display:none}
+
+/* 사이드바 로고 카드 — 세리프 큰 글자 + 영문 자간 + 한 줄 슬로건 */
+.brand.brand-card{flex-direction:column;align-items:center;justify-content:center;gap:7px;margin:14px 14px 8px;padding:18px 10px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.brand-card .bc-name{font-family:'Noto Serif KR','Nanum Myeongjo',serif;font-size:32px;font-weight:400;letter-spacing:.08em;line-height:1.05;color:var(--ink);padding-left:.08em}
+.brand-card .bc-en{font-size:10px;font-weight:600;letter-spacing:.38em;color:var(--muted);padding-left:.38em}
+.brand-card .bc-tag{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.02em}

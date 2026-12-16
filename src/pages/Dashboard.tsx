@@ -8,21 +8,7 @@ import { useAuth } from '../lib/auth'
 import { AREAS } from '../data/areas'
 import { dateOnly } from '../lib/format'
 import { NoticeViewModal } from './Notices'
-import type { WorkTask, Employee, Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
-
-/* 영역 메타 (색상·라벨·세부) */
-const AREA_META: Record<string, { label: string; color: string }> = Object.fromEntries(
-  AREAS.map((a) => [a.id, { label: a.label, color: a.color }]),
-)
-function areaOf(key: string | null): { label: string; color: string } {
-  return (key && AREA_META[key]) || { label: '공통', color: 'var(--muted)' }
-}
-
-const ST_CHIP: Record<string, [string, string]> = {
-  plan: ['c-plan', '예정'],
-  prog: ['c-prog', '진행중'],
-  done: ['c-done', '완료'],
-}
+import type { WorkTask, Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
 
 /* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
 const WEEKLY: Record<number, { tag: string; msg: string }> = {
@@ -44,17 +30,6 @@ function mondayOf(base: Date): Date {
   d.setHours(0, 0, 0, 0)
   return d
 }
-/** 오늘 기준 D-day 표기 */
-function dueLabel(due: string | null, todayYmd: string): { text: string; soon: boolean } {
-  const s = dateOnly(due)
-  if (!s) return { text: '—', soon: false }
-  const diff = Math.round((+new Date(s) - +new Date(todayYmd)) / 86_400_000)
-  if (diff === 0) return { text: '오늘', soon: true }
-  if (diff < 0) return { text: s.slice(5), soon: false }
-  if (diff <= 3) return { text: s.slice(5), soon: true }
-  return { text: s.slice(5), soon: false }
-}
-
 export default function Dashboard() {
   const { me } = useAuth()
   const nav = useNavigate()
@@ -77,10 +52,6 @@ export default function Dashboard() {
       return await q
     },
     [isRep, myArea],
-  )
-  const empQ = useQuery<Pick<Employee, 'id' | 'name'>[]>(
-    async () => await supabase.from('employees').select('id,name'),
-    [],
   )
   // 내 결재 대기 계산용
   const apQ = useQuery<Approval[]>(
@@ -119,10 +90,6 @@ export default function Dashboard() {
     [todayYmd, weekEndYmd],
   )
 
-  const empName = useMemo(
-    () => Object.fromEntries((empQ.data ?? []).map((e) => [e.id, e.name])),
-    [empQ.data],
-  )
   const tasks = taskQ.data ?? []
 
   // 결재 3종 — 결재 화면(Approvals)과 같은 기준
@@ -164,19 +131,6 @@ export default function Dashboard() {
     return { pending, drafted, received }
   }, [apQ.data, lineQ.data, slipQ.data, runQ.data, myId])
   const apLoading = apQ.loading || lineQ.loading || slipQ.loading || runQ.loading
-
-  // 업무현황 테이블: 진행 중인 업무만, 마감 가까운 순
-  const tableTasks = useMemo(
-    () =>
-      tasks
-        .filter((t) => t.status === 'prog')
-        .sort((a, b) => {
-          const ad = dateOnly(a.due_date) || '9999'
-          const bd = dateOnly(b.due_date) || '9999'
-          return ad < bd ? -1 : ad > bd ? 1 : 0
-        }),
-    [tasks],
-  )
 
   // 마감 임박: 미완료 + 마감 3일 이내(오늘 포함)
   const soonCount = useMemo(
@@ -391,87 +345,6 @@ export default function Dashboard() {
               </div>
       </div>
       {noticeOpen && <NoticeViewModal n={noticeOpen} onClose={() => setNoticeOpen(null)} />}
-
-      <div className="cols" style={{ gridTemplateColumns: '1fr' }}>
-        <div className="col">
-          {/* 전체 업무현황 — 진행 중인 업무가 있을 때만 */}
-          {(taskQ.loading || tableTasks.length > 0) && (
-          <section className="panel">
-            <div className="panel-h">
-              <div>
-                <h2>
-                  진행업무{' '}
-                  <span className="count">{taskQ.loading ? '…' : tableTasks.length}</span>
-                </h2>
-                <p>진행 중인 업무를 마감이 가까운 순으로 보여줍니다.</p>
-              </div>
-              {!isRep && (
-                <button className="btn txt r" onClick={() => nav(`/tasks/${myArea}`)}>
-                  {AREAS.find((x) => x.id === myArea)?.label ?? ''} 업무 전체 보기 ›
-                </button>
-              )}
-            </div>
-            <div className="tbl-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>업무</th>
-                    <th>담당자</th>
-                    <th>마감</th>
-                    <th>상태</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableTasks.map((t) => {
-                    const sc = ST_CHIP[t.status] ?? ST_CHIP.plan
-                    const ar = areaOf(t.area)
-                    const dl = dueLabel(t.due_date, todayYmd)
-                    const owner = t.owner_id ? empName[t.owner_id] ?? '—' : '—'
-                    return (
-                      <tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/tasks/${t.area ?? myArea}`)}>
-                        <td>
-                          <div className="t-title">{t.title}</div>
-                          <div className="t-sub">
-                            <span
-                              className="dot"
-                              style={{ background: ar.color, display: 'inline-block' }}
-                            />{' '}
-                            {ar.label}
-                            {t.dept && t.dept !== ar.label ? ` · ${t.dept}` : ''}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="owner">
-                            <span className="av-s">{owner.slice(0, 1)}</span>
-                            {owner}
-                          </span>
-                        </td>
-                        <td className="tnum" style={dl.soon ? { color: 'var(--expense)', fontWeight: 700 } : undefined}>
-                          {dl.text}
-                        </td>
-                        <td>
-                          <span className={`chip ${sc[0]}`}>
-                            <i />
-                            {sc[1]}
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                  {!taskQ.loading && tableTasks.length === 0 && (
-                    <tr>
-                      <td colSpan={4} style={{ textAlign: 'center', color: 'var(--muted)', padding: '28px 0' }}>
-                        진행 중인 업무가 없습니다.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-          )}
-        </div>
-      </div>
     </div>
   )
 }

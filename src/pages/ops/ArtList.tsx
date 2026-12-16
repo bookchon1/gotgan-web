@@ -178,7 +178,7 @@ export default function ArtList() {
   const list = useMemo(
     () =>
       all
-        .filter((p) => (stFilter === 'all' ? true : stFilter === 'done' ? p.status === '완료' : p.status === '진행'))
+        .filter((p) => (stFilter === 'all' ? true : stFilter === 'done' ? p.status === '완료' : p.status === '진행' || p.status === '예정'))
         .filter((p) => {
           if (yearFilter === 'all') return true
           const yy = Number(yearFilter)
@@ -240,7 +240,7 @@ export default function ArtList() {
           </div>
           <div className="r" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
             <div className="seg-text">
-              {([['all', '전체'], ['prog', '진행'], ['done', '완료']] as const).map(([k, l]) => (
+              {([['all', '전체'], ['prog', '진행·예정'], ['done', '완료']] as const).map(([k, l]) => (
                 <button key={k} className={stFilter === k ? 'on' : ''} onClick={() => setStFilter(k)}>
                   {l}
                 </button>

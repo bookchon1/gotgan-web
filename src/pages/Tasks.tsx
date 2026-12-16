@@ -61,7 +61,7 @@ export default function Tasks() {
 
   const allTasks = taskQ.data ?? []
 
-  // 월 단위 보기: 달력 기준으로 ◀ ▶ 이동 (데이터 없는 달도 이동 가능, 빈 목록 표시).
+  // 월 단위 보기: 업무 기간(시작~마감)이 걸치는 달마다 표시. 달력 기준으로 ◀ ▶ 이동 (데이터 없는 달도 이동 가능, 빈 목록 표시).
   // 'all' = 전체 보기. 기본 = 이번 달.
   const THIS_MONTH = new Date().toISOString().slice(0, 7)
   const [month, setMonth] = useState<string>(THIS_MONTH)
@@ -70,7 +70,12 @@ export default function Tasks() {
 
   const tasks = useMemo(() => {
     if (isAll) return allTasks
-    return allTasks.filter((t) => regMonth(t) === curMonth)
+    // 시작일~마감일 기간이 걸치는 모든 달에 표시 (마감일이 없으면 시작 달만)
+    return allTasks.filter((t) => {
+      const from = regMonth(t)
+      const to = (t.due_date || '').slice(0, 7)
+      return curMonth! >= from && curMonth! <= (to && to > from ? to : from)
+    })
   }, [allTasks, curMonth, isAll])
 
   // 드래그 앤 드롭 상태 + 드롭 직후 깜빡임 방지용 낙관적 순서

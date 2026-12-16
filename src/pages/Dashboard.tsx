@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth'
 import { AREAS } from '../data/areas'
 import { dateOnly } from '../lib/format'
 import { NoticeViewModal } from './Notices'
-import type { WorkTask, Employee, GotganDocument, Approval, ApprovalLine, Notice } from '../types/db'
+import type { WorkTask, Employee, Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
 
 /* 영역 메타 (색상·라벨·세부) */
 const AREA_META: Record<string, { label: string; color: string }> = Object.fromEntries(
@@ -23,7 +23,6 @@ const ST_CHIP: Record<string, [string, string]> = {
   prog: ['c-prog', '진행중'],
   done: ['c-done', '완료'],
 }
-const SCOPE_BADGE: Record<string, string> = { 전사: 'badge green', 선택: 'badge blue', 개인: 'badge' }
 
 /* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
 const WEEKLY: Record<number, { tag: string; msg: string }> = {
@@ -83,10 +82,6 @@ export default function Dashboard() {
     async () => await supabase.from('employees').select('id,name'),
     [],
   )
-  const docQ = useQuery<GotganDocument[]>(
-    async () => await supabase.from('documents').select('*').order('created_at', { ascending: false }).limit(5),
-    [],
-  )
   // 내 결재 대기 계산용
   const apQ = useQuery<Approval[]>(
     async () => await supabase.from('approvals').select('*'),
@@ -96,10 +91,19 @@ export default function Dashboard() {
     async () => await supabase.from('approval_lines').select('*'),
     [],
   )
+  // 받은문서: 나에게 배포된 급여명세서(수신) + 내가 참조자인 결재문서
+  const slipQ = useQuery<Payslip[]>(
+    async () =>
+      myId
+        ? await supabase.from('payslips').select('*').eq('employee_id', myId).not('pay_date', 'is', null)
+        : { data: [], error: null },
+    [myId],
+  )
+  const runQ = useQuery<PayrollRun[]>(async () => await supabase.from('payroll_runs').select('id,ym'), [])
 
-  // 공지사항 (고정 → 최신 순 5건)
+  // 공지사항 (고정 → 최신 순 8건)
   const noticeQ = useQuery<Notice[]>(
-    async () => await supabase.from('notices').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(5),
+    async () => await supabase.from('notices').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(8),
     [],
   )
   const [noticeOpen, setNoticeOpen] = useState<Notice | null>(null)
@@ -121,26 +125,45 @@ export default function Dashboard() {
   )
   const tasks = taskQ.data ?? []
 
-  // KPI (내 것 기준 — 시안과 동일한 "내 업무/진행중/완료")
-  const myTasks = useMemo(() => (myId ? tasks.filter((t) => t.owner_id === myId) : tasks), [tasks, myId])
-  const kpi = {
-    mine: myTasks.length,
-    prog: myTasks.filter((t) => t.status === 'prog').length,
-    done: myTasks.filter((t) => t.status === 'done').length,
-  }
-
-  // 내 결재 대기 건수 (Approvals 화면과 동일 로직)
-  const pendingCount = useMemo(() => {
-    if (!myId) return 0
-    const lines = lineQ.data ?? []
-    return (apQ.data ?? []).filter((a) => {
-      if (a.status === '반려' || a.status === '회계접수' || a.status === '회수' || a.status === '기안') return false
-      const sorted = lines.filter((l) => l.approval_id === a.id).sort((x, y) => x.seq - y.seq)
-      const myIdx = sorted.findIndex((l) => l.approver_id === myId && l.decided === '대기')
-      if (myIdx < 0) return false
-      return sorted.slice(0, myIdx).every((l) => l.decided === '승인')
-    }).length
-  }, [apQ.data, lineQ.data, myId])
+  // 결재 3종 — 결재 화면(Approvals)과 같은 기준
+  const apprBoxes = useMemo(() => {
+    if (!myId) return { pending: [] as Approval[], drafted: [] as Approval[], received: [] as { id: string; title: string; sub: string; date: string }[] }
+    const linesBy: Record<string, ApprovalLine[]> = {}
+    for (const l of lineQ.data ?? []) (linesBy[l.approval_id] ??= []).push(l)
+    const all = (apQ.data ?? []).filter((a) => a.status !== '기안')
+    const byDate = (x: Approval, y: Approval) => (y.req_date ?? '').localeCompare(x.req_date ?? '')
+    // 결재문서: 내 차례인 문서
+    const pending = all
+      .filter((a) => {
+        if (a.status === '반려' || a.status === '회계접수' || a.status === '회수') return false
+        const sorted = (linesBy[a.id] ?? []).slice().sort((x, y) => x.seq - y.seq)
+        const myIdx = sorted.findIndex((l) => l.approver_id === myId && l.decided === '대기')
+        if (myIdx < 0) return false
+        return sorted.slice(0, myIdx).every((l) => l.decided === '승인')
+      })
+      .sort(byDate)
+    // 상신문서: 내가 올린 문서 중 아직 완료되지 않은 것
+    const isDone = (a: Approval) => {
+      if (a.status === '회계접수') return true
+      if (a.status !== '승인' || a.kind === '지출결의서') return false
+      return !(linesBy[a.id] ?? []).some((l) => l.role === '회계접수' && l.decided === '대기')
+    }
+    const drafted = all.filter((a) => a.drafter_id === myId && !isDone(a)).sort(byDate)
+    // 받은문서: 참조 문서 + 수신 급여명세서
+    const runYm: Record<string, string> = Object.fromEntries((runQ.data ?? []).map((r) => [r.id, r.ym]))
+    const cc = all
+      .filter((a) => (linesBy[a.id] ?? []).some((l) => l.role === '참조' && l.approver_id === myId))
+      .map((a) => ({ id: 'a' + a.id, title: a.title ?? '(제목 없음)', sub: '참조', date: (a.req_date ?? '').slice(0, 10) }))
+    const slips = (slipQ.data ?? []).map((sp) => ({
+      id: 's' + sp.id,
+      title: `${runYm[sp.run_id] ?? ''} 급여명세서`.trim(),
+      sub: '수신',
+      date: runYm[sp.run_id] ? runYm[sp.run_id] + '-25' : '',
+    }))
+    const received = [...cc, ...slips].sort((x, y) => y.date.localeCompare(x.date))
+    return { pending, drafted, received }
+  }, [apQ.data, lineQ.data, slipQ.data, runQ.data, myId])
+  const apLoading = apQ.loading || lineQ.loading || slipQ.loading || runQ.loading
 
   // 업무현황 테이블: 진행 중인 업무만, 마감 가까운 순
   const tableTasks = useMemo(
@@ -168,7 +191,6 @@ export default function Dashboard() {
     [tasks, todayYmd],
   )
 
-  const docs = docQ.data ?? []
 
   // 휴가자: 오늘 / 이번 주(오늘 이후 시작)
   const leaves = leaveQ.data ?? []
@@ -258,6 +280,41 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {/* 결재 — 받은문서 · 상신문서 · 결재문서 */}
+      <div className="dash-ap3">
+        <ApBox
+          title="받은문서"
+          desc="수신·참조된 문서"
+          to="/approvals?folder=received"
+          loading={apLoading}
+          total={apprBoxes.received.length}
+          items={apprBoxes.received.slice(0, 5).map((r) => ({ id: r.id, title: r.title, sub: r.sub, date: r.date }))}
+          empty="받은 문서가 없습니다."
+          nav={nav}
+        />
+        <ApBox
+          title="상신문서"
+          desc="내가 결재 올린 문서"
+          to="/approvals?folder=drafted"
+          loading={apLoading}
+          total={apprBoxes.drafted.length}
+          items={apprBoxes.drafted.slice(0, 5).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
+          empty="상신한 문서가 없습니다."
+          nav={nav}
+        />
+        <ApBox
+          title="결재문서"
+          desc="내가 결재할 문서"
+          to="/approvals?folder=pending"
+          loading={apLoading}
+          total={apprBoxes.pending.length}
+          hot
+          items={apprBoxes.pending.slice(0, 5).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.urgent ? '긴급' : a.kind, date: (a.req_date ?? '').slice(0, 10) }))}
+          empty="결재할 문서가 없습니다."
+          nav={nav}
+        />
+      </div>
+
       {/* 공지사항 · 함께하는 사람들(휴가·생일) */}
       <div className="dash-2">
         <section className="panel">
@@ -335,26 +392,6 @@ export default function Dashboard() {
         </section>
       </div>
       {noticeOpen && <NoticeViewModal n={noticeOpen} onClose={() => setNoticeOpen(null)} />}
-
-      {/* 내 현황 — 한 줄 요약 */}
-      <div className="dash-kpi">
-        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
-          <span className="dk-l">내 업무</span>
-          <b className="tnum">{taskQ.loading ? '…' : kpi.mine}</b>
-        </button>
-        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
-          <span className="dk-l">진행 중</span>
-          <b className="tnum">{taskQ.loading ? '…' : kpi.prog}</b>
-        </button>
-        <button className="dk" onClick={() => nav(`/tasks/${myArea}`)}>
-          <span className="dk-l">완료</span>
-          <b className="tnum">{taskQ.loading ? '…' : kpi.done}</b>
-        </button>
-        <button className={`dk dk-ap${pendingCount > 0 ? ' on' : ''}`} onClick={() => nav('/approvals')}>
-          <span className="dk-l">결재대기</span>
-          <b className="tnum">{apQ.loading || lineQ.loading ? '…' : pendingCount}</b>
-        </button>
-      </div>
 
       <div className="cols" style={{ gridTemplateColumns: '1fr' }}>
         <div className="col">
@@ -434,56 +471,52 @@ export default function Dashboard() {
             </div>
           </section>
           )}
-
-          {/* 최근 문서 */}
-          <section className="panel">
-            <div className="panel-h">
-              <div>
-                <h2>최근 문서</h2>
-                <p>필요한 기록을 빠르게 찾아보세요.</p>
-              </div>
-              <button className="btn txt r" onClick={() => nav('/documents')}>
-                부서자료 열기 ›
-              </button>
-            </div>
-            <div className="tbl-wrap">
-              <table>
-                <tbody>
-                  {docs.map((d) => (
-                    <tr key={d.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/docs/${d.dept_key ?? 'art'}`)}>
-                      <td>
-                        <span className="owner">
-                          <span className="av-s" style={{ borderRadius: 7 }}>
-                            📄
-                          </span>
-                          <div>
-                            <div className="t-title">{d.title}</div>
-                          </div>
-                        </span>
-                      </td>
-                      <td>
-                        <span className={SCOPE_BADGE[d.share_scope]}>
-                          {d.share_scope === '개인' ? '개인 보관' : `${d.share_scope} 공유`}
-                        </span>
-                      </td>
-                      <td className="muted tnum" style={{ color: 'var(--muted)' }}>
-                        {dateOnly(d.created_at).slice(5)}
-                      </td>
-                    </tr>
-                  ))}
-                  {!docQ.loading && docs.length === 0 && (
-                    <tr>
-                      <td style={{ textAlign: 'center', color: 'var(--muted)', padding: '28px 0' }}>
-                        문서가 없습니다.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
         </div>
       </div>
     </div>
+  )
+}
+
+function ApBox({
+  title, desc, to, loading, total, items, empty, hot, nav,
+}: {
+  title: string
+  desc: string
+  to: string
+  loading: boolean
+  total: number
+  items: { id: string; title: string; sub: string; date: string }[]
+  empty: string
+  hot?: boolean
+  nav: (to: string) => void
+}) {
+  return (
+    <section className={`panel apbox${hot && total > 0 ? ' hot' : ''}`}>
+      <div className="panel-h">
+        <div>
+          <h2>
+            {title} <span className="count">{loading ? '…' : total}</span>
+          </h2>
+          <p>{desc}</p>
+        </div>
+        <button className="btn txt r" onClick={() => nav(to)}>
+          보기 ›
+        </button>
+      </div>
+      <div className="dash-notes">
+        {items.map((it) => (
+          <button key={it.id} className="dn-row" onClick={() => nav(to)}>
+            <span className="dn-title">{it.title}</span>
+            <span className="dn-tag">{it.sub}</span>
+            <span className="dn-date tnum">{it.date.slice(5)}</span>
+          </button>
+        ))}
+        {!loading && items.length === 0 && (
+          <div className="t-sub" style={{ padding: '16px 0', textAlign: 'center' }}>
+            {empty}
+          </div>
+        )}
+      </div>
+    </section>
   )
 }

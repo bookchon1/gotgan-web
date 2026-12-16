@@ -21,7 +21,10 @@ type Folder = 'pending' | 'received' | 'drafted' | 'done' | 'cc' | 'temp'
 
 export default function Approvals() {
   const { me } = useAuth()
-  const [folder, setFolder] = useState<Folder>('pending')
+  const [folder, setFolder] = useState<Folder>(() => {
+    const f = new URLSearchParams(window.location.search).get('folder') as Folder | null
+    return f && ['pending', 'received', 'drafted', 'done', 'cc', 'temp'].includes(f) ? f : 'pending'
+  })
   const [openId, setOpenId] = useState<string | null>(null) // 내용을 펼친 문서
 
   const apprQ = useQuery<Approval[]>(

@@ -21,10 +21,8 @@ export default function Topbar({ onToggleSidebar }: { onToggleSidebar: () => voi
       <button className="hamb" onClick={onToggleSidebar}>
         <Icon name="menu" size={20} />
       </button>
-      {/* 상단 위치 표시(브레드크럼): 워크스페이스 › 섹션 › 현재 화면 (시안과 동일) */}
+      {/* 상단 위치 표시(브레드크럼): 섹션 › 현재 화면 */}
       <div className="bc">
-        <span className="ws">워크스페이스</span>
-        <span className="sep">›</span>
         <strong>{crumb.main}</strong>
         {crumb.extra && (
           <>

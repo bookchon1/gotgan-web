@@ -152,11 +152,9 @@ export default function Sidebar({
         </span>
         <span>
           <b>곳간</b>
-          <small>BOOKCHON WORKSPACE</small>
         </span>
       </NavLink>
 
-      <div className="nav-head">WORKSPACE</div>
       <nav>
         <NavLink
           className={({ isActive }) => `ni${isActive ? ' on' : ''}`}

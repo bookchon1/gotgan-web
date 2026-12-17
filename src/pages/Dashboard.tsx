@@ -5,11 +5,10 @@ import { Icon } from '../components/Icon'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
-import { AREAS } from '../data/areas'
 import { dateOnly } from '../lib/format'
 import { NoticeViewModal } from './Notices'
-import { holidayName, nextHoliday } from '../data/holidays'
-import type { WorkTask, Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
+import { holidayName } from '../data/holidays'
+import type { Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
 
 /* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
 const WEEKLY: Record<number, { tag: string; msg: string }> = {
@@ -42,18 +41,6 @@ export default function Dashboard() {
   const mon = mondayOf(now)
 
   // 업무관리 바로가기 대상: 내 소속 부서 (부서 키 = 영역 id). 대표·미지정이면 미술.
-  // 소속 부서가 없는 계정(대표)은 모든 부서의 업무를, 그 외에는 소속 부서 업무만 본다.
-  const isRep = !AREAS.some((x) => x.id === me?.dept_key)
-  const myArea = AREAS.some((x) => x.id === me?.dept_key) ? (me!.dept_key as string) : 'art'
-  // 업무: 대표=전 부서, 그 외=소속 부서
-  const taskQ = useQuery<WorkTask[]>(
-    async () => {
-      let q = supabase.from('work_tasks').select('*')
-      if (!isRep) q = q.eq('area', myArea)
-      return await q
-    },
-    [isRep, myArea],
-  )
   // 내 결재 대기 계산용
   const apQ = useQuery<Approval[]>(
     async () => await supabase.from('approvals').select('*'),
@@ -90,8 +77,6 @@ export default function Dashboard() {
     async () => await supabase.rpc('dash_leaves', { p_from: todayYmd, p_to: weekEndYmd }),
     [todayYmd, weekEndYmd],
   )
-
-  const tasks = taskQ.data ?? []
 
   // 결재 3종 — 결재 화면(Approvals)과 같은 기준
   const apprBoxes = useMemo(() => {
@@ -133,43 +118,26 @@ export default function Dashboard() {
   }, [apQ.data, lineQ.data, slipQ.data, runQ.data, myId])
   const apLoading = apQ.loading || lineQ.loading || slipQ.loading || runQ.loading
 
-  // 마감 임박: 미완료 + 마감 3일 이내(오늘 포함)
-  const soonCount = useMemo(
-    () =>
-      tasks.filter((t) => {
-        if (t.status === 'done') return false
-        const s = dateOnly(t.due_date)
-        if (!s) return false
-        const diff = Math.round((+new Date(s) - +new Date(todayYmd)) / 86_400_000)
-        return diff >= 0 && diff <= 3
-      }).length,
-    [tasks, todayYmd],
-  )
-
-
   // 휴가자: 오늘 / 이번 주(오늘 이후 시작)
   const leaves = leaveQ.data ?? []
   const leaveToday = leaves.filter((l) => dateOnly(l.start_date) <= todayYmd && dateOnly(l.end_date) >= todayYmd)
   const leaveWeek = leaves.filter((l) => dateOnly(l.start_date) > todayYmd)
-  // 생일: 이번 달 (지난 날 포함, 오늘 강조)
+  // 생일: 이번 주(월~일). 오늘은 강조
   const bdays = useMemo(() => {
-    const m = now.getMonth() + 1
+    const days = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i))
     return (bdayQ.data ?? [])
       .map((e) => {
         const mm = /^(\d{1,2})[-./](\d{1,2})$/.exec((e.birth_md ?? '').trim())
-        return mm ? { name: e.name, m: Number(mm[1]), d: Number(mm[2]) } : null
+        if (!mm) return null
+        const d = days.find((x) => x.getMonth() + 1 === Number(mm[1]) && x.getDate() === Number(mm[2]))
+        return d ? { name: e.name, m: d.getMonth() + 1, d: d.getDate(), ymd: ymd(d) } : null
       })
-      .filter((x): x is { name: string; m: number; d: number } => !!x && x.m === m)
-      .sort((a, b) => a.d - b.d)
+      .filter((x): x is { name: string; m: number; d: number; ymd: string } => !!x)
+      .sort((a, b) => a.ymd.localeCompare(b.ymd))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bdayQ.data, todayYmd])
   const weekly = WEEKLY[now.getDay()]
   const todayHoliday = holidayName(todayYmd)
-  const upHoliday = useMemo(() => {
-    const n = nextHoliday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
-    return n
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayYmd])
   const rangeLabel = (l: LeaveRow) => {
     const a = dateOnly(l.start_date).slice(5)
     const b = dateOnly(l.end_date).slice(5)
@@ -214,25 +182,6 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 7 }}>
-            <button
-              className="btn txt"
-              style={{ padding: 0, fontWeight: 700, color: 'var(--brand-ink)' }}
-              onClick={() => nav('/calendar')}
-            >
-              <Icon name="calendar" size={15} className="icon" /> 일정표 보기 ›
-            </button>
-            {upHoliday && (
-              <span className="today-foot hol-next" style={{ margin: 0 }}>
-                🎌 다음 공휴일 <b>{upHoliday.name}</b> {upHoliday.ymd.slice(5).replace('-', '/')}{' '}
-                <b className="tnum">D-{upHoliday.days}</b>
-              </span>
-            )}
-            <span className="today-foot" style={{ margin: 0 }}>
-              <Icon name="clock" size={15} className="icon" /> 마감 임박{' '}
-              <b className="tnum">{taskQ.loading ? '…' : soonCount}건</b>
-            </span>
-          </div>
         </div>
         <div className="week" style={{ marginTop: 12 }}>
           {Array.from({ length: 7 }).map((_, i) => {
@@ -257,7 +206,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 공지사항 · 함께하는 사람들(휴가·생일) */}
+      {/* 공지사항 · 오늘 휴가 · 이번 주 생일 */}
       <div className="dash-2">
         <section className="panel">
           <div className="panel-h">
@@ -286,11 +235,6 @@ export default function Dashboard() {
 
         <div className="dash-side">
         <section className="panel">
-          <div className="panel-h">
-            <div>
-              <h2>함께하는 사람들</h2>
-            </div>
-          </div>
           <div className="dash-people">
             <div className="dp-sec">
               <div className="dp-h">🌴 오늘 휴가</div>
@@ -318,17 +262,17 @@ export default function Dashboard() {
               )}
             </div>
             <div className="dp-sec">
-              <div className="dp-h">🎂 {now.getMonth() + 1}월 생일</div>
+              <div className="dp-h">🎂 이번 주 생일</div>
               {bdays.length ? (
                 <div className="dp-chips">
                   {bdays.map((b, i) => (
-                    <span className={`dp-chip${b.d === now.getDate() ? ' today' : ''}${b.d < now.getDate() ? ' past' : ''}`} key={i}>
-                      {b.name} <small>{b.m}/{b.d}{b.d === now.getDate() ? ' 오늘' : ''}</small>
+                    <span className={`dp-chip${b.ymd === todayYmd ? ' today' : ''}${b.ymd < todayYmd ? ' past' : ''}`} key={i}>
+                      {b.name} <small>{b.m}/{b.d}{b.ymd === todayYmd ? ' 오늘' : ''}</small>
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="t-sub">이번 달 생일자가 없습니다.</div>
+                <div className="t-sub">이번 주 생일자가 없습니다.</div>
               )}
             </div>
           </div>

@@ -195,6 +195,16 @@ export default function Sidebar({
           </NavLink>
         )}
 
+        {isAdmin && (
+          <NavLink
+            className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
+            to="/accounts"
+          >
+            <Icon name="lock" className="icon ic" />
+            <span>계정관리</span>
+          </NavLink>
+        )}
+
         <NavLink
           className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
           to="/notices"

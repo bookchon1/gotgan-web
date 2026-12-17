@@ -553,3 +553,20 @@ export interface PolicyMeeting {
   notion_url: string | null
   created_at: string
 }
+
+/** 계정관리 — 노션 [실별 온라인 관리 정보] (비밀번호는 저장하지 않음) */
+export interface OnlineAccount {
+  id: string
+  name: string
+  dept: string | null
+  kinds: string[]
+  status: '사용중' | '미사용' | '삭제예정'
+  login_id: string | null
+  url: string | null
+  admin_url: string | null
+  cost: number | null
+  note: string | null
+  modified_on: string | null
+  notion_url: string | null
+  created_at: string
+}

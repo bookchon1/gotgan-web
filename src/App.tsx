@@ -27,6 +27,7 @@ import Documents from './pages/Documents'
 import Outreach from './pages/Outreach'
 import Policy from './pages/Policy'
 import MyPage from './pages/MyPage'
+import Accounts from './pages/Accounts'
 import Partners from './pages/Partners'
 import Notices from './pages/Notices'
 import Users from './pages/admin/Users'
@@ -155,6 +156,14 @@ export default function App() {
           element={
             <RequireAdmin>
               <Partners />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/accounts"
+          element={
+            <RequireAdmin>
+              <Accounts />
             </RequireAdmin>
           }
         />

@@ -80,7 +80,7 @@ export default function Dashboard() {
 
   // 결재 3종 — 결재 화면(Approvals)과 같은 기준
   const apprBoxes = useMemo(() => {
-    if (!myId) return { pending: [] as Approval[], drafted: [] as Approval[], received: [] as { id: string; title: string; sub: string; date: string }[] }
+    if (!myId) return { pending: [] as Approval[], drafted: [] as Approval[], label: (_a: Approval) => '', received: [] as { id: string; title: string; sub: string; date: string }[] }
     const linesBy: Record<string, ApprovalLine[]> = {}
     for (const l of lineQ.data ?? []) (linesBy[l.approval_id] ??= []).push(l)
     const all = (apQ.data ?? []).filter((a) => a.status !== '기안')
@@ -101,7 +101,8 @@ export default function Dashboard() {
       if (a.status !== '승인' || a.kind === '지출결의서') return false
       return !(linesBy[a.id] ?? []).some((l) => l.role === '회계접수' && l.decided === '대기')
     }
-    const drafted = all.filter((a) => a.drafter_id === myId && !isDone(a)).sort(byDate)
+    const drafted = all.filter((a) => a.drafter_id === myId).sort(byDate)
+    const label = (a: Approval) => (isDone(a) ? '결재완료' : a.status === '반려' ? '반려' : a.status === '회수' ? '회수' : '결재진행중')
     // 받은문서: 참조 문서 + 수신 급여명세서
     const runYm: Record<string, string> = Object.fromEntries((runQ.data ?? []).map((r) => [r.id, r.ym]))
     const cc = all
@@ -114,7 +115,7 @@ export default function Dashboard() {
       date: runYm[sp.run_id] ? runYm[sp.run_id] + '-25' : '',
     }))
     const received = [...cc, ...slips].sort((x, y) => y.date.localeCompare(x.date))
-    return { pending, drafted, received }
+    return { pending, drafted, received, label }
   }, [apQ.data, lineQ.data, slipQ.data, runQ.data, myId])
   const apLoading = apQ.loading || lineQ.loading || slipQ.loading || runQ.loading
 
@@ -293,8 +294,8 @@ export default function Dashboard() {
           desc="내가 결재 올린 문서"
           to="/approvals?folder=drafted"
           loading={apLoading}
-          total={apprBoxes.drafted.length}
-          items={apprBoxes.drafted.slice(0, 2).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: a.status, date: (a.req_date ?? '').slice(0, 10) }))}
+          total={apprBoxes.drafted.filter((a) => apprBoxes.label(a) === '결재진행중').length}
+          items={apprBoxes.drafted.slice(0, 2).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: apprBoxes.label(a), date: (a.req_date ?? '').slice(0, 10) }))}
           empty="상신한 문서가 없습니다."
           nav={nav}
         />

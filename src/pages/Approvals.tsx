@@ -20,7 +20,7 @@ const KIND_BADGE: Record<string, { cls: string; label: string }> = {
 type Folder = 'pending' | 'received' | 'drafted' | 'done' | 'cc' | 'temp'
 
 export default function Approvals() {
-  const { me } = useAuth()
+  const { me, isAdmin } = useAuth()
   const [folder, setFolder] = useState<Folder>(() => {
     const f = new URLSearchParams(window.location.search).get('folder') as Folder | null
     return f && ['pending', 'received', 'drafted', 'done', 'cc', 'temp'].includes(f) ? f : 'pending'
@@ -97,9 +97,10 @@ export default function Approvals() {
     // 회계접수 단계가 아직 대기 중인 문서는 접수 전까지 완료 문서가 아님
     return !(linesByAppr[a.id] ?? []).some((l) => l.role === '회계접수' && l.decided === '대기')
   })
-  // 상신한 문서: 내가 올린 문서 중 아직 완료되지 않은 것 (완료된 문서는 완료 문서에서만 표시)
+  // 상신한 문서: 내가 올린 문서 전부 (결재 완료 · 결재 진행중 표시). 완료 문서함에도 함께 나온다.
   const doneIds = new Set(done.map((d) => d.id))
-  const drafted = all.filter((a) => a.drafter_id === myId && !doneIds.has(a.id))
+  const drafted = all.filter((a) => a.drafter_id === myId)
+  const stateLabel = (a: Approval) => (doneIds.has(a.id) ? '결재완료' : a.status === '반려' ? '반려' : a.status === '회수' ? '회수' : '결재진행중')
 
   const baseList = folder === 'pending' ? pending : folder === 'drafted' ? drafted : folder === 'cc' ? ccDocs : folder === 'temp' ? temps : done
   // 검색·필터: 제목/문서번호/기안자, 종류, 기간(기안일), 상태
@@ -296,7 +297,7 @@ export default function Approvals() {
             ) : (
               '지금 결재할 문서가 없습니다.'
             )}
-            {drafted.filter((a) => a.status === '진행').length > 0 && ` · 결재가 진행 중인 상신 ${drafted.filter((a) => a.status === '진행').length}건`}
+            {drafted.filter((a) => !doneIds.has(a.id) && a.status === '진행').length > 0 && ` · 결재가 진행 중인 상신 ${drafted.filter((a) => !doneIds.has(a.id) && a.status === '진행').length}건`}
           </p>
         </div>
         <button className="ap-new" onClick={() => setDraftOpen(true)}>
@@ -398,7 +399,10 @@ export default function Approvals() {
                     <tr style={{ cursor: 'pointer' }} className={on ? 'pf-row on' : undefined} onClick={() => setOpenId(on ? null : a.id)}>
                       <td>
                         <div className="t-title">{a.title || a.memo}{a.status === '회수' && <span className="badge gray" style={{ marginLeft: 6 }}>회수</span>}</div>
-                        <div className="t-sub">{a.doc_no} · {on ? '내용 접기 ▴' : '내용 보기 ▾'}</div>
+                        <div className="t-sub">
+                          {folder === 'drafted' && <span className={`ap-st${doneIds.has(a.id) ? ' ok' : ''}`}>{stateLabel(a)}</span>}
+                          {a.doc_no} · {on ? '내용 접기 ▴' : '내용 보기 ▾'}
+                        </div>
                       </td>
                       <td>
                         {a.drafter_id && empName[a.drafter_id] ? (
@@ -487,6 +491,7 @@ export default function Approvals() {
                       <tr className="pf-edit">
                         <td colSpan={colN}>
                           <ApprDetail a={a} lines={lines} empName={empName} />
+                          <CcManager a={a} lines={lines} empName={empName} canEdit={isAdmin || a.drafter_id === myId} onChanged={reload} />
                           {folder === 'pending' && (
                             <div style={{ marginTop: 12 }}>
                               <div className="ad-sec">결재 의견</div>
@@ -797,6 +802,50 @@ function PayRow({
         {expense && value ? '−' : ''}
         {won(value)}
       </span>
+    </div>
+  )
+}
+
+/** 수신·참조자 — 문서를 올릴 때 빠뜨렸어도 관리자·기안자가 나중에 추가할 수 있습니다 (받은문서에 표시됨) */
+function CcManager({ a, lines, empName, canEdit, onChanged }: {
+  a: Approval; lines: ApprovalLine[]; empName: Record<string, string>; canEdit: boolean; onChanged: () => void
+}) {
+  const ccs = lines.filter((l) => l.role === '참조')
+  const [err, setErr] = useState<string | null>(null)
+  const have = new Set([a.drafter_id, ...lines.map((l) => l.approver_id)])
+  const cand = Object.entries(empName).filter(([id]) => !have.has(id)).sort((x, y) => x[1].localeCompare(y[1]))
+  async function add(id: string) {
+    setErr(null)
+    const seq = lines.length ? Math.max(...lines.map((l) => l.seq)) + 1 : 1
+    const { error } = await supabase.from('approval_lines').insert({ approval_id: a.id, seq, approver_id: id, role: '참조', decided: '승인' })
+    if (error) return setErr(error.message)
+    onChanged()
+  }
+  async function del(l: ApprovalLine) {
+    setErr(null)
+    const { error } = await supabase.from('approval_lines').delete().eq('id', l.id)
+    if (error) return setErr(error.message)
+    onChanged()
+  }
+  if (!canEdit && ccs.length === 0) return null
+  return (
+    <div style={{ marginTop: 12 }} onClick={(e) => e.stopPropagation()}>
+      <div className="ad-sec">수신·참조</div>
+      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
+        {ccs.map((l) => (
+          <span key={l.id} className="badge" style={canEdit ? { cursor: 'pointer' } : undefined} title={canEdit ? '누르면 제외' : undefined} onClick={() => canEdit && del(l)}>
+            {l.approver_id ? empName[l.approver_id] ?? '' : ''}{canEdit ? ' ✕' : ''}
+          </span>
+        ))}
+        {ccs.length === 0 && <span className="t-sub">지정된 수신·참조자가 없습니다.</span>}
+        {canEdit && (
+          <select className="ctl" style={{ width: 150, flex: 'none' }} value="" onChange={(e) => e.target.value && add(e.target.value)}>
+            <option value="">+ 수신자 추가</option>
+            {cand.map(([id, nm]) => <option key={id} value={id}>{nm}</option>)}
+          </select>
+        )}
+      </div>
+      {err && <div className="login-alert err" style={{ margin: '6px 0 0' }}>{err}</div>}
     </div>
   )
 }

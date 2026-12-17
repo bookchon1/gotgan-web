@@ -1927,3 +1927,14 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .gd3-tr-e{position:absolute;right:12px;top:14px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:5px 13px;opacity:0;transition:opacity .12s}
 .gd3-tr:hover .gd3-tr-e,.gd3-tr-e:focus{opacity:1}
 @media(max-width:900px){.gd3-th{display:none}.gd3-tr{grid-template-columns:1fr;gap:10px}.gd3-td-c{padding-right:0}.gd3-tr-e{opacity:1}}
+
+/* 전자결재 — 상신문서 상태 표시 */
+.ap-st{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px;margin-right:7px;background:#f6efdb;color:#8a6d1e}
+.ap-st.ok{background:var(--brand-soft);color:var(--brand-ink)}
+
+/* 대시보드 — 오늘 휴가(왼쪽) · 이번 주 생일(오른쪽) */
+.dash-people,.dash-side .dash-people{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.dash-people .dp-sec{padding:2px 18px;min-width:0}
+.dash-people .dp-sec:first-child{padding-left:2px}
+.dash-people .dp-sec+.dp-sec{border-left:1px solid var(--line-2)}
+@media(max-width:600px){.dash-people,.dash-side .dash-people{grid-template-columns:1fr;gap:12px}.dash-people .dp-sec+.dp-sec{border-left:0;padding-left:2px}}

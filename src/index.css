@@ -1901,3 +1901,29 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .gd3-tc-l span.dim{color:var(--muted);font-weight:500}
 .gd3-tc-l span.more{background:transparent;color:var(--muted)}
 @media(max-width:900px){.gd3-task{padding:20px 18px 24px}}
+
+/* 업무지침 — 팀 표 (업무 | 내용) */
+.gd3-tbl{margin-top:26px;border-top:1px solid var(--line)}
+.gd3-th,.gd3-tr{display:grid;grid-template-columns:190px minmax(0,1fr)}
+.gd3-th{font-size:12px;font-weight:700;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line-2)}
+.gd3-tr{position:relative;padding:16px 14px;border-bottom:1px solid var(--line-2);align-items:start;transition:background .12s}
+.gd3-tr:hover{background:var(--surface-2)}
+.gd3-td-t{display:flex;align-items:center;gap:10px;padding-right:12px}
+.gd3-td-t i{flex:none;width:22px;height:22px;border-radius:7px;background:var(--gd-s);color:var(--gd,var(--brand-ink));font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center}
+.gd3-td-t b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.gd3-td-c{display:grid;gap:10px;min-width:0;padding-right:44px}
+.gd3-sum{margin:0;font-size:13.5px;color:var(--ink-soft,#555);line-height:1.6}
+.gd3-flow{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px;font-size:14px;line-height:1.5}
+.gd3-flow span{display:inline-flex;align-items:center}
+.gd3-flow u{text-decoration:none;background:var(--surface-2);border-radius:8px;padding:4px 11px;color:var(--ink)}
+.gd3-tr:hover .gd3-flow u{background:var(--surface)}
+.gd3-flow em{font-style:normal;color:var(--gd,var(--brand));font-weight:800;padding:0 7px}
+.gd3-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px}
+.gd3-sub em{font-style:normal;font-weight:700;color:var(--muted);margin-right:4px}
+.gd3-sub u{text-decoration:none;background:var(--gd-s);border-radius:999px;padding:3px 11px;font-weight:600;color:var(--ink)}
+.gd3-sub.warn u{background:#fdf6e6;color:#6a531e}
+.gd3-bd{font-size:13.5px}
+.gd3-pre{font-size:13px;color:var(--muted)}
+.gd3-tr-e{position:absolute;right:12px;top:14px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:5px 13px;opacity:0;transition:opacity .12s}
+.gd3-tr:hover .gd3-tr-e,.gd3-tr-e:focus{opacity:1}
+@media(max-width:900px){.gd3-th{display:none}.gd3-tr{grid-template-columns:1fr;gap:10px}.gd3-td-c{padding-right:0}.gd3-tr-e{opacity:1}}

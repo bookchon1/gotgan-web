@@ -6,7 +6,6 @@ import { ErrorBanner } from '../components/States'
 import { supabase } from '../lib/supabase'
 import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../lib/auth'
-import { dateOnly } from '../lib/format'
 import { NoticeBody } from './Notices'
 import type { DeptGuide } from '../types/db'
 
@@ -16,7 +15,7 @@ const lines = (t: string | null) =>
   (t ?? '').split('\n').map((x) => x.replace(/^\s*(?:[·•\-]|\d+[.)])\s*/, '').trim()).filter(Boolean)
 /** 분류 이름에서 '팀' 글자는 쓰지 않습니다 (공무팀 → 공무) */
 const teamName = (t: string | null) => { const x = (t ?? '').trim().replace(/\s*팀$/, ''); return x || '일반' }
-const hasAny = (g: DeptGuide) => !!(g.summary || g.owner || g.cycle || g.steps?.trim() || g.materials?.trim() || g.cautions?.trim() || g.body?.trim())
+const hasAny = (g: DeptGuide) => !!(g.summary || g.cycle || g.steps?.trim() || g.materials?.trim() || g.cautions?.trim() || g.body?.trim())
 
 export default function Guides() {
   const { area = '' } = useParams()
@@ -39,7 +38,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
   const all = q.data ?? []
   const teamOf = (g: DeptGuide) => teamName(g.team)
   const shown = all.filter((g) =>
-    !kw || [g.title, g.team, g.summary, g.owner, g.cycle, g.steps, g.materials, g.cautions, g.body].join(' ').includes(kw),
+    !kw || [g.title, g.team, g.summary, g.cycle, g.steps, g.materials, g.cautions, g.body].join(' ').includes(kw),
   )
   const groups = useMemo(() => {
     const m = new Map<string, DeptGuide[]>()
@@ -127,11 +126,10 @@ function GuideList({ area, label }: { area: string; label: string }) {
   )
 }
 
-/** 팀 화면 — 팀 안의 업무들을 모두 같은 양식(요약 · 담당 · 주기 · 진행 순서 · 준비물/양식 · 유의사항)으로 보여 줍니다 */
+/** 팀 화면 — 팀 안의 업무를 표 하나로 한눈에 (업무 | 내용). 내용은 진행 순서를 › 로 이어서 보여 줍니다 */
 function TeamView({ team, items, label, canEdit, onEdit, onAdd }: {
   team: string; items: DeptGuide[]; label: string; canEdit: boolean; onEdit: (g: DeptGuide) => void; onAdd: () => void
 }) {
-  const jump = (id: string) => document.getElementById(`gd-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
     <div>
       <header className="gd3-hd">
@@ -140,62 +138,43 @@ function TeamView({ team, items, label, canEdit, onEdit, onAdd }: {
           <h1>{team}</h1>
           {canEdit && <button className="gd3-edit" onClick={onAdd}>+ 업무 추가</button>}
         </div>
-        <p className="gd3-lede">{items.length}개 업무가 있습니다.</p>
-        {items.length > 1 && (
-          <div className="gd3-jump">{items.map((g) => <button key={g.id} onClick={() => jump(g.id)}>{g.title}</button>)}</div>
-        )}
       </header>
-      {items.map((g) => <TaskCard key={g.id} g={g} team={team} canEdit={canEdit} onEdit={() => onEdit(g)} />)}
+      <div className="gd3-tbl" role="table">
+        <div className="gd3-th" role="row"><span>업무</span><span>내용</span></div>
+        {items.map((g, i) => <TaskRow key={g.id} g={g} n={i + 1} canEdit={canEdit} onEdit={() => onEdit(g)} />)}
+      </div>
     </div>
   )
 }
 
-function TaskCard({ g, team, canEdit, onEdit }: { g: DeptGuide; team: string; canEdit: boolean; onEdit: () => void }) {
+function TaskRow({ g, n, canEdit, onEdit }: { g: DeptGuide; n: number; canEdit: boolean; onEdit: () => void }) {
   const steps = lines(g.steps)
   const mats = lines(g.materials)
   const cauts = lines(g.cautions)
   return (
-    <article className="gd3-task" id={`gd-${g.id}`}>
-      <header>
-        <div>
-          {g.title !== team && <h2>{g.title}</h2>}
-          {g.summary && <p className="gd3-lede">{g.summary}</p>}
-        </div>
-        {canEdit && <button className="gd3-edit" onClick={onEdit}>수정</button>}
-      </header>
-      <div className="gd3-meta">
-        <span><em>담당</em>{g.owner || '—'}</span>
-        <span><em>주기·시기</em>{g.cycle || '—'}</span>
-        <span><em>최종 수정</em>{dateOnly(g.updated_at)}</span>
+    <div className="gd3-tr" role="row">
+      <div className="gd3-td-t"><i>{n}</i><b>{g.title}</b></div>
+      <div className="gd3-td-c">
+        {g.summary && <p className="gd3-sum">{g.summary}</p>}
+        {steps.length > 0 && (
+          <div className="gd3-flow">
+            {steps.map((t, i) => <span key={i}><u>{t}</u>{i < steps.length - 1 && <em>›</em>}</span>)}
+          </div>
+        )}
+        {mats.length > 0 && <div className="gd3-sub"><em>준비물·양식</em>{mats.map((t, i) => <u key={i}>{t}</u>)}</div>}
+        {cauts.length > 0 && <div className="gd3-sub warn"><em>유의사항</em>{cauts.map((t, i) => <u key={i}>{t}</u>)}</div>}
+        {g.body?.trim() && <div className="gd3-bd"><NoticeBody text={g.body} /></div>}
+        {!hasAny(g) && <span className="gd3-pre">준비 중</span>}
       </div>
-      {!hasAny(g) && (
-        <div className="gd3-blank">
-          <b>아직 작성된 내용이 없습니다.</b>
-          <span>{canEdit ? '[수정]을 눌러 양식대로 채워 주세요.' : '담당 부서에서 준비 중입니다.'}</span>
-        </div>
-      )}
-      {steps.length > 0 && (
-        <Section title="진행 순서"><ol className="gd3-steps">{steps.map((t, i) => <li key={i}><span>{i + 1}</span><p>{t}</p></li>)}</ol></Section>
-      )}
-      {mats.length > 0 && (
-        <Section title="준비물 · 양식"><ul className="gd3-checks">{mats.map((t, i) => <li key={i}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t}</li>)}</ul></Section>
-      )}
-      {cauts.length > 0 && (
-        <Section title="유의사항" warn><ul className="gd3-cautions">{cauts.map((t, i) => <li key={i}>{t}</li>)}</ul></Section>
-      )}
-      {g.body?.trim() && <Section title="추가 설명"><NoticeBody text={g.body} /></Section>}
-    </article>
+      {canEdit && <button className="gd3-tr-e" onClick={onEdit}>수정</button>}
+    </div>
   )
 }
-const Section = ({ title, warn, children }: { title: string; warn?: boolean; children: React.ReactNode }) => (
-  <section className={`gd3-sec${warn ? ' warn' : ''}`}><h4>{title}</h4>{children}</section>
-)
-
 function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: {
   g: DeptGuide | null; area: string; teams: string[]; nextSort: number; defaultTeam: string; onClose: () => void; onSaved: () => void
 }) {
   const [f, setF] = useState({
-    team: g ? (g.team ? teamName(g.team) : '') : defaultTeam, title: g?.title ?? '', summary: g?.summary ?? '', owner: g?.owner ?? '', cycle: g?.cycle ?? '',
+    team: g ? (g.team ? teamName(g.team) : '') : defaultTeam, title: g?.title ?? '', summary: g?.summary ?? '', cycle: g?.cycle ?? '',
     steps: g?.steps ?? '', materials: g?.materials ?? '', cautions: g?.cautions ?? '', body: g?.body ?? '',
   })
   const [err, setErr] = useState<string | null>(null)
@@ -204,7 +183,7 @@ function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: 
   async function save() {
     if (!f.title.trim()) return setErr('제목을 입력하세요.')
     const row = {
-      team: t(teamName(f.team) === '일반' && !f.team.trim() ? '' : teamName(f.team)), title: f.title.trim(), summary: t(f.summary), owner: t(f.owner), cycle: t(f.cycle),
+      team: t(teamName(f.team) === '일반' && !f.team.trim() ? '' : teamName(f.team)), title: f.title.trim(), summary: t(f.summary), cycle: t(f.cycle),
       steps: t(f.steps), materials: t(f.materials), cautions: t(f.cautions), body: t(f.body), updated_at: new Date().toISOString(),
     }
     const { error } = g
@@ -231,10 +210,7 @@ function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: 
             <div className="mfield"><label>업무(제목)</label><input className="ctl" value={f.title} onChange={set('title')} autoFocus /></div>
           </div>
           <div className="mfield"><label>한 줄 요약</label><input className="ctl" value={f.summary} onChange={set('summary')} placeholder="이 업무가 무엇이고 왜 하는지 한 문장으로" /></div>
-          <div className="field-grid">
-            <div className="mfield"><label>담당</label><input className="ctl" value={f.owner} onChange={set('owner')} placeholder="예) 공무 김OO" /></div>
-            <div className="mfield"><label>주기·시기</label><input className="ctl" value={f.cycle} onChange={set('cycle')} placeholder="예) 매월 10일, 사업 시작 전" /></div>
-          </div>
+          <div className="mfield"><label>주기·시기</label><input className="ctl" value={f.cycle} onChange={set('cycle')} placeholder="예) 매월 10일, 사업 시작 전" /></div>
           <div className="mfield"><label>진행 순서 <span className="t-sub">(한 줄에 한 단계)</span></label>
             <textarea className="ctl" rows={6} value={f.steps} onChange={set('steps')} style={{ resize: 'vertical' }} /></div>
           <div className="field-grid">

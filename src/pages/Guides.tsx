@@ -32,7 +32,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
     async () => await supabase.from('dept_guides').select('*').eq('dept_key', area).order('sort').order('created_at'),
     [area],
   )
-  const [sel, setSel] = useState<string>('overview') // 'overview' 또는 팀 이름
+  const [sel, setSel] = useState<string>('') // 선택한 분류 이름 (비어 있으면 첫 번째)
   const [kw, setKw] = useState('')
   const [edit, setEdit] = useState<DeptGuide | 'new' | null>(null)
   const all = q.data ?? []
@@ -46,8 +46,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
     return [...m.entries()]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown.map((g) => g.id).join(',')])
-  const curTeam = sel === 'overview' ? null : groups.find(([t]) => t === sel) ?? null
-  const done = all.filter(hasAny).length
+  const curTeam = groups.find(([t]) => t === sel) ?? groups[0] ?? null
 
   return (
     <div className="page on gd3" style={{ ['--gd' as string]: color }}>
@@ -66,12 +65,9 @@ function GuideList({ area, label }: { area: string; label: string }) {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
             <input placeholder="검색" value={kw} onChange={(e) => setKw(e.target.value)} />
           </label>
-          <button className={`gd3-ov${sel === 'overview' ? ' on' : ''}`} onClick={() => setSel('overview')}>
-            전체 개요 <em>{all.length}</em>
-          </button>
           <div className="gd3-grp">
             {groups.map(([t, items]) => (
-              <button key={t} className={`gd3-it${sel === t ? ' on' : ''}`} onClick={() => setSel(t)}>
+              <button key={t} className={`gd3-it${curTeam?.[0] === t ? ' on' : ''}`} onClick={() => setSel(t)}>
                 {t}<em>{items.length}</em>
               </button>
             ))}
@@ -83,30 +79,9 @@ function GuideList({ area, label }: { area: string; label: string }) {
           {curTeam ? (
             <TeamView team={curTeam[0]} items={curTeam[1]} label={label} canEdit={canEdit} onEdit={setEdit} onAdd={() => setEdit('new')} />
           ) : (
-            <>
-              <header className="gd3-hd">
-                <div className="gd3-crumb"><span>{label} 업무지침</span></div>
-                <h1>전체 개요</h1>
-                <p className="gd3-lede">
-                  {all.length}개 업무 중 <b>{done}개</b>가 작성되어 있습니다.{all.length - done > 0 ? ` 나머지 ${all.length - done}개는 준비 중입니다.` : ''}
-                </p>
-              </header>
-              <div className="gd3-tgrid">
-                {groups.map(([t, items]) => (
-                  <button key={t} className="gd3-tcard" onClick={() => setSel(t)}>
-                    <div className="gd3-tc-h"><b>{t}</b><small>{items.filter(hasAny).length} / {items.length}</small></div>
-                    <div className="gd3-tc-bar"><i style={{ width: `${(items.filter(hasAny).length / items.length) * 100}%` }} /></div>
-                    <div className="gd3-tc-l">
-                      {items.slice(0, 6).map((g) => <span key={g.id} className={hasAny(g) ? '' : 'dim'}>{g.title}</span>)}
-                      {items.length > 6 && <span className="more">+{items.length - 6}</span>}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              {!q.loading && all.length === 0 && !q.error && (
-                <div className="gd3-blank"><b>등록된 업무지침이 없습니다.</b><span>{canEdit ? '[+ 지침 등록]으로 시작해 보세요.' : ''}</span></div>
-              )}
-            </>
+            !q.loading && !q.error && (
+              <div className="gd3-blank"><b>등록된 업무지침이 없습니다.</b><span>{canEdit ? '[+ 지침 등록]으로 시작해 보세요.' : kw ? '검색 결과가 없습니다.' : ''}</span></div>
+            )
           )}
         </section>
       </div>

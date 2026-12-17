@@ -3,19 +3,33 @@
 -- 화면: 업무관리 > 각 실 > 업무지침.  읽기: 재직 직원 / 쓰기: 그 실 직원·관리자
 -- 미술 16건 · 상품 7건 · 체험 7건 · 교육 18건 · 경영 4건(대표님 기재 메모)
 -- ※ 홍보실은 노션에 내용이 없어(빈 항목 3개) 비워 두었습니다.
--- 몇 번 실행해도 안전: 이미 있는 지침은 건드리지 않고(앱에서 고친 내용 보존) 새 것만 추가합니다.
+-- 모든 실이 같은 양식(요약·담당·주기·진행순서·준비물·유의사항·추가설명)을 씁니다.
+-- 몇 번 실행해도 안전: 앱에서 고친 내용은 보존하고 새 것만 추가합니다. (이전 버전을 실행했어도 그대로 다시 실행)
 -- =====================================================================
 create table if not exists public.dept_guides (
   id         uuid primary key default gen_random_uuid(),
   dept_key   text not null,                 -- art·product·promotion·experience·education·management
   team       text,                          -- 팀(분류)
   title      text not null,
-  body       text,
+  summary    text,                          -- 한 줄 요약
+  owner      text,                          -- 담당
+  cycle      text,                          -- 주기·시기
+  steps      text,                          -- 진행 순서·체크 항목 (한 줄에 한 단계)
+  materials  text,                          -- 준비물·양식 (한 줄에 하나)
+  cautions   text,                          -- 유의사항 (한 줄에 하나)
+  body       text,                          -- 추가 설명(서식 가능)
   sort       int  not null default 0,
   source_url text unique,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- 이미 이전 버전으로 만들었다면 새 칸만 추가
+alter table public.dept_guides add column if not exists summary   text;
+alter table public.dept_guides add column if not exists owner     text;
+alter table public.dept_guides add column if not exists cycle     text;
+alter table public.dept_guides add column if not exists steps     text;
+alter table public.dept_guides add column if not exists materials text;
+alter table public.dept_guides add column if not exists cautions  text;
 create index if not exists dept_guides_dept_idx on public.dept_guides(dept_key, sort);
 alter table public.dept_guides enable row level security;
 drop policy if exists dg_read  on public.dept_guides;
@@ -28,7 +42,7 @@ create policy dg_write on public.dept_guides for all to authenticated
   using (public.app_is_admin() or public.app_my_dept() = dept_key)
   with check (public.app_is_admin() or public.app_my_dept() = dept_key);
 
-insert into public.dept_guides (dept_key, team, title, body, sort, source_url) values
+insert into public.dept_guides (dept_key, team, title, steps, sort, source_url) values
   ('art', '공무팀', '사업전', '· 견적서
 · 내역서
 · 예산신청서
@@ -167,6 +181,8 @@ insert into public.dept_guides (dept_key, team, title, body, sort, source_url) v
   ('management', '재무', '재무 업무', '· 월별 현황
 · 대출 대장, 대출비용 확인
 · 정책 자금 확인 (대출 15일)', 3, 'seed:management:재무')
-on conflict (source_url) do nothing;
+on conflict (source_url) do update set
+  steps = coalesce(dept_guides.steps, excluded.steps),
+  body  = case when dept_guides.body = excluded.steps then null else dept_guides.body end;
 
 select dept_key as 실, count(*) as 지침수 from public.dept_guides group by dept_key order by dept_key;

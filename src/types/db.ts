@@ -578,6 +578,12 @@ export interface DeptGuide {
   dept_key: string
   team: string | null
   title: string
+  summary: string | null
+  owner: string | null
+  cycle: string | null
+  steps: string | null
+  materials: string | null
+  cautions: string | null
   body: string | null
   sort: number
   source_url: string | null

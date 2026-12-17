@@ -298,7 +298,7 @@ export default function Dashboard() {
                 <div className="dp-chips">
                   {leaveToday.map((l, i) => (
                     <span className="dp-chip" key={i}>
-                      {l.employee_name} <small>{l.leave_type}</small>
+                      {l.employee_name} {/반차/.test(l.leave_type) && <small>{l.leave_type}</small>}
                     </span>
                   ))}
                 </div>

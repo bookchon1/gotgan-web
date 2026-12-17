@@ -8,27 +8,43 @@ import { useAuth } from '../lib/auth'
 import { dateOnly } from '../lib/format'
 import type { Notice } from '../types/db'
 
+/** 본문 서식: ■ 큰 제목 / [소제목] / · 목록 / 빈 줄 간격 */
+function NoticeBody({ text }: { text: string }) {
+  const lines = text.replace(/\r/g, '').split('\n')
+  return (
+    <div className="nt-body">
+      {lines.map((raw, i) => {
+        const t = raw.trim()
+        if (!t) return <div key={i} className="nt-gap" />
+        if (t.startsWith('■')) return <h4 key={i} className="nt-h">{t.replace(/^■\s*/, '')}</h4>
+        if (/^\[[^\]]+\]/.test(t) && t.length < 60) return <div key={i} className="nt-sh">{t}</div>
+        if (/^[·•\-]\s/.test(t)) return <div key={i} className="nt-li"><i />{t.replace(/^[·•\-]\s*/, '')}</div>
+        if (/^※/.test(t)) return <div key={i} className="nt-note">{t}</div>
+        return <p key={i} className="nt-p">{t}</p>
+      })}
+    </div>
+  )
+}
+
 /** 공지 본문 보기 (대시보드·게시판 공용) */
 export function NoticeViewModal({ n, onClose }: { n: Notice; onClose: () => void }) {
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
-        <div className="mh">
+      <div className="modal nt-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="mh nt-mh">
           <div>
-            <div className="eyebrow">
-              {n.pinned ? '📌 고정 공지 · ' : '공지사항 · '}
-              {dateOnly(n.created_at)}
+            <div className="nt-meta">
+              {n.pinned && <span className="nt-pin">📌 고정</span>}
+              <span>공지사항 · {dateOnly(n.created_at)}</span>
             </div>
-            <h3>{n.title}</h3>
+            <h3 className="nt-title">{n.title}</h3>
           </div>
           <button className="x" onClick={onClose}>
             ✕
           </button>
         </div>
-        <div className="mb">
-          <div style={{ whiteSpace: 'pre-wrap', fontSize: 13.5, lineHeight: 1.75, minHeight: 60 }}>
-            {n.body?.trim() ? n.body : <span className="t-sub">본문이 없습니다.</span>}
-          </div>
+        <div className="mb nt-mb">
+          {n.body?.trim() ? <NoticeBody text={n.body} /> : <span className="t-sub">본문이 없습니다.</span>}
         </div>
         <div className="mf">
           <button className="btn pri" onClick={onClose}>
@@ -90,7 +106,7 @@ function NoticeEditModal({
 
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal nt-modal" onClick={(e) => e.stopPropagation()}>
         <div className="mh">
           <div>
             <div className="eyebrow">공지사항 {n ? '수정' : '등록'}</div>
@@ -100,14 +116,15 @@ function NoticeEditModal({
             ✕
           </button>
         </div>
-        <div className="mb">
+        <div className="mb nt-mb">
           <div className="mfield">
             <label>제목</label>
-            <input className="ctl" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+            <input className="ctl nt-in" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </div>
           <div className="mfield">
             <label>내용</label>
-            <textarea className="ctl" rows={8} value={body} onChange={(e) => setBody(e.target.value)} style={{ resize: 'vertical' }} />
+            <textarea className="ctl nt-ta" rows={16} value={body} onChange={(e) => setBody(e.target.value)} placeholder={"■ 큰 제목\n[소제목]\n· 항목\n(빈 줄은 간격)"} />
+            <div className="t-sub" style={{ marginTop: 6 }}>■ 큰 제목 · [소제목] · 줄 앞에 ·(점) 을 쓰면 목록으로 보기 좋게 표시됩니다.</div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
             <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />

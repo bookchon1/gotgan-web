@@ -14,6 +14,8 @@ import type { DeptGuide } from '../types/db'
  *  읽기: 재직 직원 / 쓰기: 그 실 직원·관리자 */
 const lines = (t: string | null) =>
   (t ?? '').split('\n').map((x) => x.replace(/^\s*(?:[·•\-]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+/** 분류 이름에서 '팀' 글자는 쓰지 않습니다 (공무팀 → 공무) */
+const teamName = (t: string | null) => { const x = (t ?? '').trim().replace(/\s*팀$/, ''); return x || '일반' }
 const hasAny = (g: DeptGuide) => !!(g.summary || g.owner || g.cycle || g.steps?.trim() || g.materials?.trim() || g.cautions?.trim() || g.body?.trim())
 
 export default function Guides() {
@@ -35,7 +37,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
   const [kw, setKw] = useState('')
   const [edit, setEdit] = useState<DeptGuide | 'new' | null>(null)
   const all = q.data ?? []
-  const teamOf = (g: DeptGuide) => g.team || '일반'
+  const teamOf = (g: DeptGuide) => teamName(g.team)
   const shown = all.filter((g) =>
     !kw || [g.title, g.team, g.summary, g.owner, g.cycle, g.steps, g.materials, g.cautions, g.body].join(' ').includes(kw),
   )
@@ -87,7 +89,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
                 <div className="gd3-crumb"><span>{label} 업무지침</span></div>
                 <h1>전체 개요</h1>
                 <p className="gd3-lede">
-                  {groups.length}개 팀 · {all.length}개 업무 중 <b>{done}개</b>가 작성되어 있습니다.{all.length - done > 0 ? ` 나머지 ${all.length - done}개는 준비 중입니다.` : ''}
+                  {all.length}개 업무 중 <b>{done}개</b>가 작성되어 있습니다.{all.length - done > 0 ? ` 나머지 ${all.length - done}개는 준비 중입니다.` : ''}
                 </p>
               </header>
               <div className="gd3-tgrid">
@@ -193,7 +195,7 @@ function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: 
   g: DeptGuide | null; area: string; teams: string[]; nextSort: number; defaultTeam: string; onClose: () => void; onSaved: () => void
 }) {
   const [f, setF] = useState({
-    team: g?.team ?? defaultTeam, title: g?.title ?? '', summary: g?.summary ?? '', owner: g?.owner ?? '', cycle: g?.cycle ?? '',
+    team: g ? (g.team ? teamName(g.team) : '') : defaultTeam, title: g?.title ?? '', summary: g?.summary ?? '', owner: g?.owner ?? '', cycle: g?.cycle ?? '',
     steps: g?.steps ?? '', materials: g?.materials ?? '', cautions: g?.cautions ?? '', body: g?.body ?? '',
   })
   const [err, setErr] = useState<string | null>(null)
@@ -202,7 +204,7 @@ function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: 
   async function save() {
     if (!f.title.trim()) return setErr('제목을 입력하세요.')
     const row = {
-      team: t(f.team), title: f.title.trim(), summary: t(f.summary), owner: t(f.owner), cycle: t(f.cycle),
+      team: t(teamName(f.team) === '일반' && !f.team.trim() ? '' : teamName(f.team)), title: f.title.trim(), summary: t(f.summary), owner: t(f.owner), cycle: t(f.cycle),
       steps: t(f.steps), materials: t(f.materials), cautions: t(f.cautions), body: t(f.body), updated_at: new Date().toISOString(),
     }
     const { error } = g
@@ -223,14 +225,14 @@ function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: 
         <div className="mh"><div><div className="eyebrow">업무지침 {g ? '수정' : '등록'}</div></div><button className="x" onClick={onClose}>✕</button></div>
         <div className="mb nt-mb">
           <div className="field-grid">
-            <div className="mfield"><label>팀(분류)</label>
-              <input className="ctl" list="gd-teams" value={f.team} onChange={set('team')} placeholder="예) 설계팀, 대관, 학생 관리" />
+            <div className="mfield"><label>분류</label>
+              <input className="ctl" list="gd-teams" value={f.team} onChange={set('team')} placeholder="예) 설계, 대관, 학생 관리" />
               <datalist id="gd-teams">{teams.map((x) => <option key={x} value={x} />)}</datalist></div>
             <div className="mfield"><label>업무(제목)</label><input className="ctl" value={f.title} onChange={set('title')} autoFocus /></div>
           </div>
           <div className="mfield"><label>한 줄 요약</label><input className="ctl" value={f.summary} onChange={set('summary')} placeholder="이 업무가 무엇이고 왜 하는지 한 문장으로" /></div>
           <div className="field-grid">
-            <div className="mfield"><label>담당</label><input className="ctl" value={f.owner} onChange={set('owner')} placeholder="예) 공무팀 김OO" /></div>
+            <div className="mfield"><label>담당</label><input className="ctl" value={f.owner} onChange={set('owner')} placeholder="예) 공무 김OO" /></div>
             <div className="mfield"><label>주기·시기</label><input className="ctl" value={f.cycle} onChange={set('cycle')} placeholder="예) 매월 10일, 사업 시작 전" /></div>
           </div>
           <div className="mfield"><label>진행 순서 <span className="t-sub">(한 줄에 한 단계)</span></label>

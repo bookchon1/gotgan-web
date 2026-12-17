@@ -9,6 +9,18 @@ import { dateOnly } from '../lib/format'
 import type { Notice } from '../types/db'
 
 /** 본문 서식: ■ 큰 제목 / [소제목] / · 목록 / 빈 줄 간격 */
+function linkify(t: string) {
+  const m = /(https?:\/\/\S+)/.exec(t)
+  if (!m) return t
+  return (
+    <>
+      {t.slice(0, m.index)}
+      <a href={m[1]} target="_blank" rel="noreferrer noopener">{m[1]}</a>
+      {t.slice(m.index + m[1].length)}
+    </>
+  )
+}
+
 function NoticeBody({ text }: { text: string }) {
   const lines = text.replace(/\r/g, '').split('\n')
   const out: JSX.Element[] = []
@@ -45,7 +57,7 @@ function NoticeBody({ text }: { text: string }) {
     else if (/^\[[^\]]+\]/.test(t) && t.length < 60) out.push(<div key={i} className="nt-sh">{t}</div>)
     else if (/^[·•\-]\s/.test(t)) out.push(<div key={i} className="nt-li"><i />{t.replace(/^[·•\-]\s*/, '')}</div>)
     else if (/^※/.test(t)) out.push(<div key={i} className="nt-note">{t}</div>)
-    else out.push(<p key={i} className="nt-p">{t}</p>)
+    else out.push(<p key={i} className="nt-p">{linkify(t)}</p>)
   }
   return <div className="nt-body">{out}</div>
 }

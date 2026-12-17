@@ -104,9 +104,9 @@ declare
   v_me uuid := (select id from public.employees where name = '김다래' and status = '재직' limit 1);
 begin
   -- ① 필독 공지 (예전 제목이든 새 제목이든 찾아서 갱신, 없으면 새로 등록)
-  if exists (select 1 from public.notices where title like '[[]신입사원 필독]%') then
+  if exists (select 1 from public.notices where title like '[신입사원 필독]%') then
     update public.notices set title = v_t1, body = v_b1, pinned = true, updated_at = now()
-     where title like '[[]신입사원 필독]%';
+     where title like '[신입사원 필독]%';
   else
     insert into public.notices (title, body, pinned, author_id) values (v_t1, v_b1, true, v_me);
   end if;

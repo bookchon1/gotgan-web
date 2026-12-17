@@ -43,56 +43,14 @@ export default function Login() {
       <div className="login-demo">
         {/* 좌측 아트 패널 */}
         <div className="login-art">
-          <div className="msun" />
-          <div className="motif" aria-hidden="true">
-            <div className="mrow m1" />
-            <div className="mrow m2" />
-            <div className="mrow m3" />
-            <div className="mfloor" />
+          <div className="la-center">
+            <span className="la-name">곳간</span>
+            <span className="la-en">GOTGAN</span>
+            <i className="la-line" />
+            <span className="la-tag">일과 살림을 쌓다</span>
           </div>
-          <div className="lb">
-            <span className="logo-mark">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>
-              <b>곳간</b>
-              <small>BOOKCHON WORKSPACE</small>
-            </span>
-          </div>
-          <div className="lead">
-            <div className="eyebrow">OUR WORK, CONNECTED</div>
-            <h2>
-              좋은 일의 시작,
-              <br />
-              함께하는 업무 공간.
-            </h2>
-            <p>서로의 일을 연결하고, 소중한 기록을 안전하게 지킵니다.</p>
-          </div>
-          <div className="lfeat">
-            <div>
-              <span className="fi">
-                <Icon name="tasks" size={15} />
-              </span>{' '}
-              업무·결재·일정을 한곳에서
-            </div>
-            <div>
-              <span className="fi">
-                <Icon name="shield" size={15} />
-              </span>{' '}
-              역할·담당 권한에 따른 안전한 접근
-            </div>
-            <div>
-              <span className="fi">
-                <Icon name="doc" size={15} />
-              </span>{' '}
-              보존 기록을 제자리에
-            </div>
-          </div>
-          <div className="lfoot">
-            <img className="lfoot-logo" src="/logo-h-white.png" alt="북촌불교미술보존연구소 BOOKCHON Buddhist Art Conservation Lab" />
-            <span>(주)북촌불교미술보존연구소 · PRIVATE INTRANET</span>
+          <div className="la-foot">
+            <img src="/logo-h-white.png" alt="북촌불교미술보존연구소 BOOKCHON" />
           </div>
         </div>
 

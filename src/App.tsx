@@ -24,6 +24,7 @@ import Labor from './pages/labor/Labor'
 import Approvals from './pages/Approvals'
 import Calendar from './pages/Calendar'
 import Documents from './pages/Documents'
+import Guides from './pages/Guides'
 import Outreach from './pages/Outreach'
 import Policy from './pages/Policy'
 import MyPage from './pages/MyPage'
@@ -148,6 +149,7 @@ export default function App() {
         {/* 공통 */}
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/docs/:area" element={<Documents />} />
+        <Route path="/guide/:area" element={<Guides />} />
         <Route path="/documents" element={<DocsHome />} />
         <Route path="/outreach" element={<Outreach />} />
         <Route path="/me" element={<MyPage />} />

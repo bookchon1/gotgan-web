@@ -21,7 +21,7 @@ function linkify(t: string) {
   )
 }
 
-function NoticeBody({ text }: { text: string }) {
+export function NoticeBody({ text }: { text: string }) {
   const lines = text.replace(/\r/g, '').split('\n')
   const out: JSX.Element[] = []
   const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())

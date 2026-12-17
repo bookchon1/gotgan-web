@@ -9,12 +9,12 @@ import { usePendingApprovals } from '../lib/pendingApprovals'
  *  예) /tasks/art → art, /hr → management, /ops/art → art */
 function areaOfPath(pathname: string): string | null {
   // 개인 업무현황 /tasks/:area, 부서자료 /docs/:area
-  const m = pathname.match(/^\/(?:tasks|docs)\/([^/]+)/)
+  const m = pathname.match(/^\/(?:tasks|docs|guide)\/([^/]+)/)
   if (m) return m[1]
   // 부서별 기능 화면: /hr, /ops/art 등 → views 의 라우트 키로 매칭
   for (const a of AREAS) {
     for (const v of a.views) {
-      if (v.k === 'tasks' || v.k === 'docs') continue
+      if (v.k === 'tasks' || v.k === 'docs' || v.k === 'guide') continue
       const to = v.k.startsWith('ops-') ? `/${v.k.replace('ops-', 'ops/')}` : `/${v.k}`
       if (pathname === to || pathname.startsWith(to + '/')) return a.id
     }
@@ -60,11 +60,12 @@ function TaskSubnav({
             {a.views.map((v) => {
               const isPersonal = v.k === 'tasks'
               const isDocs = v.k === 'docs'
-              const showLock = !isPersonal && (isDocs ? !!a.adminOnly : (a.locked || a.adminOnly))
+              const isGuide = v.k === 'guide'
+              const showLock = !isPersonal && !isGuide && (isDocs ? !!a.adminOnly : (a.locked || a.adminOnly))
               // 관리자 전용(경영 hr/labor/accounting)은 일반 사용자에게 숨김
               if (a.adminOnly && !isPersonal && !isAdmin) return null
               const to =
-                v.k === 'tasks' ? `/tasks/${a.id}` : isDocs ? `/docs/${a.id}` : `/${stripOps(v.k)}`
+                v.k === 'tasks' ? `/tasks/${a.id}` : isDocs ? `/docs/${a.id}` : isGuide ? `/guide/${a.id}` : `/${stripOps(v.k)}`
               return (
                 <NavLink
                   key={v.k}
@@ -118,7 +119,7 @@ export default function Sidebar({
   useEffect(() => {
     const p = loc.pathname
     const inTasks =
-      p.startsWith('/tasks') || p.startsWith('/docs') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting', '/policy', '/outreach'].includes(p)
+      p.startsWith('/tasks') || p.startsWith('/docs') || p.startsWith('/guide') || p.startsWith('/ops') || ['/hr', '/labor', '/accounting', '/policy', '/outreach'].includes(p)
     setTasksOpen(inTasks)
     setOpenArea(areaOfPath(p))
   }, [loc.pathname])
@@ -132,7 +133,7 @@ export default function Sidebar({
     })
   }
 
-  const tasksActive = loc.pathname.startsWith('/tasks') || loc.pathname.startsWith('/docs') || loc.pathname.startsWith('/ops') ||
+  const tasksActive = loc.pathname.startsWith('/tasks') || loc.pathname.startsWith('/docs') || loc.pathname.startsWith('/guide') || loc.pathname.startsWith('/ops') ||
     ['/hr', '/labor', '/accounting', '/policy', '/outreach'].includes(loc.pathname)
 
   async function onLogout() {

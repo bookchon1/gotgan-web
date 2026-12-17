@@ -571,3 +571,16 @@ export interface OnlineAccount {
   notion_url: string | null
   created_at: string
 }
+
+/** 업무지침 — 실(부서)별 업무 매뉴얼 (노션 [○○실_업무 매뉴얼]) */
+export interface DeptGuide {
+  id: string
+  dept_key: string
+  team: string | null
+  title: string
+  body: string | null
+  sort: number
+  source_url: string | null
+  created_at: string
+  updated_at: string
+}

@@ -14,6 +14,7 @@ export default function Login() {
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [forgot, setForgot] = useState(false)
 
   // 이미 로그인 상태면 홈으로
   if (!loading && session) {
@@ -33,6 +34,7 @@ export default function Login() {
     setBusy(false)
     if (error) {
       setErr(loginErrorKo(error))
+      if (error.toLowerCase().includes('invalid login')) setForgot(true)
       return
     }
     navigate('/', { replace: true })
@@ -120,7 +122,18 @@ export default function Login() {
               </i>{' '}
               로그인 상태 유지
             </label>
+            <button type="button" className="forgot-link" onClick={() => setForgot((v) => !v)}>
+              비밀번호를 잊으셨나요?
+            </button>
           </div>
+
+          {forgot && (
+            <div className="login-alert warn forgot-box">
+              <b>비밀번호 재설정</b>
+              <br />
+              관리자에게 <b>비밀번호 초기화</b>를 요청해 주세요. 초기화하면 비밀번호가 <b>0000</b>으로 바뀌고, 로그인 후 새 비밀번호를 직접 정하게 됩니다.
+            </div>
+          )}
 
           {err && <div className="login-alert err">{err}</div>}
 
@@ -141,7 +154,7 @@ export default function Login() {
 
 function loginErrorKo(msg: string): string {
   const m = msg.toLowerCase()
-  if (m.includes('invalid login')) return '이메일 또는 비밀번호가 올바르지 않습니다.'
+  if (m.includes('invalid login')) return '이름 또는 비밀번호가 올바르지 않습니다.'
   if (m.includes('email not confirmed')) return '이메일 인증이 완료되지 않았습니다.'
   if (m.includes('network')) return '네트워크 오류입니다. 잠시 후 다시 시도해 주세요.'
   return msg

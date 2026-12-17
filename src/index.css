@@ -1738,3 +1738,7 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .login-art .la-foot{align-self:center;opacity:.8}
 .login-art .la-foot img{height:30px;width:auto;display:block}
 @media(max-width:720px){.login-art{min-height:260px!important}.login-art .la-name{font-size:44px}}
+
+.login-row{display:flex;align-items:center;justify-content:space-between}
+.forgot-link{background:none;border:0;color:var(--brand-ink,#4a6340);font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
+.forgot-box{line-height:1.6;font-size:12.5px}

@@ -46,6 +46,21 @@ export default function Users() {
     setAddForm({ name: '', title: '연구원', dept: 'art', role: 'user' })
     empQ.reload()
   }
+  async function resetPw(e: Employee) {
+    if (!window.confirm(`${e.name}님의 비밀번호를 0000으로 초기화할까요?\n다음 로그인 때 새 비밀번호를 정하게 됩니다.`)) return
+    setBusy(true)
+    const { data, error } = await supabase.rpc('admin_reset_password', { p_employee_id: e.id })
+    setBusy(false)
+    if (error) {
+      window.alert(/admin_reset_password/.test(error.message) && /does not exist|schema cache/i.test(error.message) ? 'SQL 62번을 먼저 실행해 주세요.' : `초기화하지 못했습니다: ${error.message}`)
+      return
+    }
+    window.alert(
+      data === 'no_account'
+        ? `${e.name}님은 아직 로그인 계정이 없습니다.\n구글 이메일을 인사관리에 등록한 뒤, 로그인 화면에서 이름+0000으로 로그인하면 계정이 만들어집니다.`
+        : `${e.name}님의 비밀번호를 0000으로 초기화했습니다.`,
+    )
+  }
   async function savePerm(role: 'admin' | 'user', mgmt: boolean) {
     if (!permOf) return
     setBusy(true)
@@ -171,6 +186,9 @@ export default function Users() {
                     <td>
                       <button className="btn sec" style={{ padding: '5px 10px' }} onClick={() => setPermOf(e)} disabled={e.is_root}>
                         권한 설정
+                      </button>{' '}
+                      <button className="btn sec" style={{ padding: '5px 10px' }} onClick={() => resetPw(e)} disabled={busy}>
+                        비밀번호 초기화
                       </button>
                     </td>
                   </tr>

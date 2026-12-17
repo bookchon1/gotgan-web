@@ -160,6 +160,14 @@ export default function Sidebar({
           <span>홈</span>
         </NavLink>
 
+        <NavLink
+          className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
+          to="/notices"
+        >
+          <Icon name="bell" className="icon ic" />
+          <span>공지사항</span>
+        </NavLink>
+
         {/* 업무관리 (3단) */}
         <button
           className={`ni${tasksActive ? ' on' : ''}`}
@@ -204,14 +212,6 @@ export default function Sidebar({
             <span>계정관리</span>
           </NavLink>
         )}
-
-        <NavLink
-          className={({ isActive }) => `ni${isActive ? ' on' : ''}`}
-          to="/notices"
-        >
-          <Icon name="bell" className="icon ic" />
-          <span>공지사항</span>
-        </NavLink>
 
         <NavLink
           className={({ isActive }) => `ni${isActive ? ' on' : ''}`}

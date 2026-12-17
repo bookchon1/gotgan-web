@@ -183,8 +183,8 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-        <div className="week" style={{ marginTop: 12 }}>
-          {Array.from({ length: 7 }).map((_, i) => {
+        <div className="week" style={{ marginTop: 12, gridTemplateColumns: "repeat(5, 1fr)" }}>
+          {Array.from({ length: 5 }).map((_, i) => {
             const d = new Date(mon)
             d.setDate(mon.getDate() + i)
             const cur = ymd(d) === todayYmd

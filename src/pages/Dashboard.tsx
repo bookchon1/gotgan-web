@@ -12,7 +12,7 @@ import type { WorkTask, Approval, ApprovalLine, Notice, Payslip, PayrollRun } fr
 
 /* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
 const WEEKLY: Record<number, { tag: string; msg: string }> = {
-  1: { tag: '전체 주간회의', msg: '오늘은 전체 주간회의가 있는 날입니다.' },
+  1: { tag: '전체 주간회의', msg: '오늘은 오전 9시 30분부터 전체 주간회의가 있습니다.' },
   5: { tag: '청소·분리수거', msg: '오늘은 청소 및 분리수거 하는 날입니다.' },
 }
 interface LeaveRow { employee_id: string; employee_name: string; leave_type: string; start_date: string; end_date: string }

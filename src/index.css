@@ -1750,3 +1750,9 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .dash-side>.apbox{flex:1 1 0;min-height:64px}
 .dash-side>.apbox .dash-notes{overflow:hidden}
 @media(max-width:900px){#p-dashboard{min-height:0}.dash-side>.apbox{flex:none}}
+
+/* 사이드바 로고 카드 — 작게 */
+.brand.brand-card{gap:3px;margin:12px 14px 6px;padding:10px 8px 9px;border-radius:11px}
+.brand-card .bc-name{font-size:21px;letter-spacing:.07em;padding-left:.07em}
+.brand-card .bc-en{font-size:8.5px;letter-spacing:.34em;padding-left:.34em}
+.brand-card .bc-tag{font-size:10.5px;margin-top:1px}

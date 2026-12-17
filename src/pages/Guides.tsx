@@ -20,30 +20,27 @@ export default function Guides() {
 
 function GuideList({ area, label }: { area: string; label: string }) {
   const { me, isAdmin } = useAuth()
+  const color = AREAS.find((x) => x.id === area)?.color ?? 'var(--brand)'
   const canEdit = isAdmin || (!!me?.dept_key && me.dept_key === area)
   const q = useQuery<DeptGuide[]>(
     async () => await supabase.from('dept_guides').select('*').eq('dept_key', area).order('sort').order('created_at'),
     [area],
   )
-  const [team, setTeam] = useState('전체')
+  const [sel, setSel] = useState<string>('overview') // 'overview' | guide id
   const [kw, setKw] = useState('')
-  const [open, setOpen] = useState<DeptGuide | null>(null)
   const [edit, setEdit] = useState<DeptGuide | 'new' | null>(null)
   const all = q.data ?? []
-  const teams = useMemo(() => {
-    const t: string[] = []
-    for (const g of all) { const k = g.team || '일반'; if (!t.includes(k)) t.push(k) }
-    return t
-  }, [all])
-  const list = all
-    .filter((g) => team === '전체' || (g.team || '일반') === team)
-    .filter((g) => !kw || `${g.title} ${g.body ?? ''} ${g.team ?? ''}`.includes(kw))
-  // 팀별로 묶어서 보여주기
+  const teamOf = (g: DeptGuide) => g.team || '일반'
+  const shown = all.filter((g) => !kw || `${g.title} ${g.body ?? ''} ${g.team ?? ''}`.includes(kw))
   const groups = useMemo(() => {
     const m = new Map<string, DeptGuide[]>()
-    for (const g of list) { const k = g.team || '일반'; m.set(k, [...(m.get(k) ?? []), g]) }
+    for (const g of shown) m.set(teamOf(g), [...(m.get(teamOf(g)) ?? []), g])
     return [...m.entries()]
-  }, [list])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown.map((g) => g.id).join(',')])
+  const cur = sel === 'overview' ? null : all.find((g) => g.id === sel) ?? null
+  const summary = (g: DeptGuide) => (g.body ?? '').split('\n').map((x) => x.replace(/^[·•\-]\s*/, '').trim()).filter(Boolean)
+  const filled = all.filter((g) => g.body?.trim()).length
 
   return (
     <div className="page on">
@@ -55,78 +52,93 @@ function GuideList({ area, label }: { area: string; label: string }) {
       {q.error && /dept_guides|schema cache/i.test(q.error) && (
         <div className="login-alert warn" style={{ margin: '0 0 12px' }}>SQL 69번을 먼저 실행해 주세요.</div>
       )}
-      <section className="panel">
-        <div className="toolbar">
-          <div className="tabs">
-            {['전체', ...teams].map((t) => (
-              <button key={t} className={team === t ? 'on' : ''} onClick={() => setTeam(t)}>
-                {t} <span>{t === '전체' ? all.length : all.filter((g) => (g.team || '일반') === t).length}</span>
-              </button>
-            ))}
-          </div>
-          <label className="search" style={{ marginLeft: 'auto' }}>
-            <svg className="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+
+      <div className="gd2" style={{ ['--gd' as string]: color }}>
+        {/* 왼쪽: 목차 */}
+        <aside className="gd2-nav">
+          <label className="search gd2-search">
+            <svg className="icon" width="15" height="15" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
             <input placeholder="지침 검색" value={kw} onChange={(e) => setKw(e.target.value)} />
           </label>
-        </div>
-
-        <div className="gd-wrap">
+          <button className={`gd2-ov${sel === 'overview' ? ' on' : ''}`} onClick={() => setSel('overview')}>
+            <span>전체 개요</span><em>{all.length}</em>
+          </button>
           {groups.map(([t, items]) => (
-            <div key={t} className="gd-group">
-              <h3 className="gd-team">{t} <span>{items.length}</span></h3>
-              <div className="gd-grid">
-                {items.map((g) => {
-                  const lines = (g.body ?? '').split('\n').map((x) => x.replace(/^[·•\-]\s*/, '').trim()).filter(Boolean)
-                  return (
-                    <button key={g.id} className="gd-card" onClick={() => setOpen(g)}>
-                      <b>{g.title}</b>
-                      {lines.length ? (
-                        <span>{lines.slice(0, 3).join(' · ')}{lines.length > 3 ? ' …' : ''}</span>
-                      ) : (
-                        <span className="gd-empty">{canEdit ? '내용을 적어 주세요' : '준비 중'}</span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
+            <div key={t} className="gd2-grp">
+              <div className="gd2-gh">{t}</div>
+              {items.map((g) => (
+                <button key={g.id} className={`gd2-it${sel === g.id ? ' on' : ''}`} onClick={() => setSel(g.id)}>
+                  <span>{g.title}</span>
+                  {!g.body?.trim() && <i title="내용 준비 중" />}
+                </button>
+              ))}
             </div>
           ))}
-          {!q.loading && all.length === 0 && !q.error && (
-            <div className="t-sub" style={{ textAlign: 'center', padding: '32px 0' }}>
-              등록된 업무지침이 없습니다.{canEdit ? ' 오른쪽 위 [+ 지침 등록]으로 시작해 보세요.' : ''}
-            </div>
-          )}
-        </div>
-      </section>
+          {!q.loading && shown.length === 0 && <div className="t-sub" style={{ padding: 12 }}>검색 결과가 없습니다.</div>}
+        </aside>
 
-      {open && (
-        <div className="modal-bg" onClick={() => setOpen(null)}>
-          <div className="modal nt-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="mh nt-mh">
-              <div>
-                <div className="nt-meta"><span>{label} 업무지침{open.team ? ` · ${open.team}` : ''} · 수정 {dateOnly(open.updated_at)}</span></div>
-                <h3 className="nt-title">{open.title}</h3>
+        {/* 오른쪽: 본문 */}
+        <section className="gd2-main">
+          {cur ? (
+            <>
+              <div className="gd2-head">
+                <div>
+                  <div className="gd2-crumb">{label} 업무지침 <b>›</b> {teamOf(cur)}</div>
+                  <h2>{cur.title}</h2>
+                  <div className="gd2-meta">최종 수정 {dateOnly(cur.updated_at)}</div>
+                </div>
+                {canEdit && <button className="btn sec" onClick={() => setEdit(cur)}>수정</button>}
               </div>
-              <button className="x" onClick={() => setOpen(null)}>✕</button>
-            </div>
-            <div className="mb nt-mb">
-              {open.body?.trim() ? <NoticeBody text={open.body} /> : <span className="t-sub">아직 작성된 내용이 없습니다.</span>}
-            </div>
-            <div className="mf" style={{ display: 'flex' }}>
-              {canEdit && <button className="btn sec" style={{ marginRight: 'auto' }} onClick={() => { setEdit(open); setOpen(null) }}>수정</button>}
-              <button className="btn pri" onClick={() => setOpen(null)}>닫기</button>
-            </div>
-          </div>
-        </div>
-      )}
+              {cur.body?.trim() ? (
+                <NoticeBody text={cur.body} />
+              ) : (
+                <div className="gd2-blank">
+                  <b>아직 작성된 내용이 없습니다.</b>
+                  <span>{canEdit ? '[수정]을 눌러 업무 순서·준비물·유의사항을 적어 주세요.' : '담당 부서에서 준비 중입니다.'}</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="gd2-head">
+                <div>
+                  <div className="gd2-crumb">{label} 업무지침</div>
+                  <h2>전체 개요</h2>
+                  <div className="gd2-meta">총 {all.length}건 · 내용 작성 {filled}건{all.length - filled > 0 ? ` · 준비 중 ${all.length - filled}건` : ''}</div>
+                </div>
+              </div>
+              <table className="gd2-tbl">
+                <thead><tr><th style={{ width: 110 }}>팀</th><th style={{ width: 190 }}>업무</th><th>주요 내용</th></tr></thead>
+                <tbody>
+                  {groups.map(([t, items]) =>
+                    items.map((g, i) => {
+                      const ln = summary(g)
+                      return (
+                        <tr key={g.id} className={i === 0 ? 'first' : ''} onClick={() => setSel(g.id)}>
+                          {i === 0 && <th rowSpan={items.length} className="gd2-tm">{t}</th>}
+                          <td className="gd2-tt">{g.title}</td>
+                          <td className="gd2-sm">{ln.length ? <>{ln.slice(0, 4).join(' · ')}{ln.length > 4 ? ' …' : ''}</> : <em>준비 중</em>}</td>
+                        </tr>
+                      )
+                    }),
+                  )}
+                </tbody>
+              </table>
+              {!q.loading && all.length === 0 && !q.error && (
+                <div className="gd2-blank"><b>등록된 업무지침이 없습니다.</b><span>{canEdit ? '[+ 지침 등록]으로 시작해 보세요.' : ''}</span></div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
 
       {edit && (
         <GuideEdit
           g={edit === 'new' ? null : edit}
           area={area}
-          teams={teams}
+          teams={[...new Set(all.map(teamOf))]}
           nextSort={all.length ? Math.max(...all.map((x) => x.sort)) + 1 : 0}
-          defaultTeam={team !== '전체' ? team : ''}
+          defaultTeam={cur ? (cur.team ?? '') : ''}
           onClose={() => setEdit(null)}
           onSaved={() => { setEdit(null); q.reload() }}
         />

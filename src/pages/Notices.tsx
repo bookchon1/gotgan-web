@@ -11,19 +11,43 @@ import type { Notice } from '../types/db'
 /** 본문 서식: ■ 큰 제목 / [소제목] / · 목록 / 빈 줄 간격 */
 function NoticeBody({ text }: { text: string }) {
   const lines = text.replace(/\r/g, '').split('\n')
-  return (
-    <div className="nt-body">
-      {lines.map((raw, i) => {
-        const t = raw.trim()
-        if (!t) return <div key={i} className="nt-gap" />
-        if (t.startsWith('■')) return <h4 key={i} className="nt-h">{t.replace(/^■\s*/, '')}</h4>
-        if (/^\[[^\]]+\]/.test(t) && t.length < 60) return <div key={i} className="nt-sh">{t}</div>
-        if (/^[·•\-]\s/.test(t)) return <div key={i} className="nt-li"><i />{t.replace(/^[·•\-]\s*/, '')}</div>
-        if (/^※/.test(t)) return <div key={i} className="nt-note">{t}</div>
-        return <p key={i} className="nt-p">{t}</p>
-      })}
-    </div>
-  )
+  const out: JSX.Element[] = []
+  const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim()
+    // 표: '|' 로 시작하는 연속된 줄 (첫 줄=머리글, |---| 줄은 구분선)
+    if (t.startsWith('|')) {
+      const rows: string[][] = []
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        if (!/^\|[\s:|-]+\|?$/.test(lines[i].trim())) rows.push(cells(lines[i]))
+        i++
+      }
+      i--
+      const [head, ...body] = rows
+      out.push(
+        <div className="nt-tw" key={i}>
+          <table className="nt-tbl">
+            <thead>
+              <tr>{head.map((h, k) => <th key={k}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {body.map((r, ri) => (
+                <tr key={ri}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      )
+      continue
+    }
+    if (!t) out.push(<div key={i} className="nt-gap" />)
+    else if (t.startsWith('■')) out.push(<h4 key={i} className="nt-h">{t.replace(/^■\s*/, '')}</h4>)
+    else if (/^\[[^\]]+\]/.test(t) && t.length < 60) out.push(<div key={i} className="nt-sh">{t}</div>)
+    else if (/^[·•\-]\s/.test(t)) out.push(<div key={i} className="nt-li"><i />{t.replace(/^[·•\-]\s*/, '')}</div>)
+    else if (/^※/.test(t)) out.push(<div key={i} className="nt-note">{t}</div>)
+    else out.push(<p key={i} className="nt-p">{t}</p>)
+  }
+  return <div className="nt-body">{out}</div>
 }
 
 /** 공지 본문 보기 (대시보드·게시판 공용) */
@@ -124,7 +148,7 @@ function NoticeEditModal({
           <div className="mfield">
             <label>내용</label>
             <textarea className="ctl nt-ta" rows={16} value={body} onChange={(e) => setBody(e.target.value)} placeholder={"■ 큰 제목\n[소제목]\n· 항목\n(빈 줄은 간격)"} />
-            <div className="t-sub" style={{ marginTop: 6 }}>■ 큰 제목 · [소제목] · 줄 앞에 ·(점) 을 쓰면 목록으로 보기 좋게 표시됩니다.</div>
+            <div className="t-sub" style={{ marginTop: 6 }}>■ 큰 제목 · [소제목] · 줄 앞에 ·(점)은 목록 / 표는 | 칸1 | 칸2 | 처럼 쓰면 표로 표시됩니다.</div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
             <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />

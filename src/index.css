@@ -1789,3 +1789,10 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .nt-li i{position:absolute;left:3px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--brand)}
 .nt-p{margin:4px 0}
 .nt-note{margin-top:14px;padding:10px 12px;background:var(--gold-soft,#fbf3dd);border-radius:8px;font-size:12.5px;color:var(--muted)}
+
+.nt-tw{overflow-x:auto;margin:6px 0 4px}
+.nt-tbl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13.5px}
+.nt-tbl th{background:var(--brand-soft,#e6ecdc);color:var(--brand-ink,#3f5338);font-weight:800;text-align:left;padding:9px 12px;font-size:12.5px;white-space:nowrap}
+.nt-tbl td{padding:9px 12px;border-top:1px solid var(--line-2);vertical-align:top;line-height:1.6}
+.nt-tbl td:first-child{font-weight:700;white-space:nowrap;color:var(--ink)}
+.nt-tbl tbody tr:nth-child(even) td{background:var(--surface-2,#faf9f4)}

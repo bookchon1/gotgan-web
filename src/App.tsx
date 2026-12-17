@@ -159,14 +159,7 @@ export default function App() {
             </RequireAdmin>
           }
         />
-        <Route
-          path="/accounts"
-          element={
-            <RequireAdmin>
-              <Accounts />
-            </RequireAdmin>
-          }
-        />
+        <Route path="/accounts" element={<Accounts />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/notices" element={<Notices />} />
 

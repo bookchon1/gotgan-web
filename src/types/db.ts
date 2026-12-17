@@ -554,7 +554,7 @@ export interface PolicyMeeting {
   created_at: string
 }
 
-/** 계정관리 — 노션 [실별 온라인 관리 정보] (비밀번호는 저장하지 않음) */
+/** 계정관리 — 노션 [실별 온라인 관리 정보] (공용 계정, 재직 직원 조회 / 관리자 수정) */
 export interface OnlineAccount {
   id: string
   name: string
@@ -562,6 +562,7 @@ export interface OnlineAccount {
   kinds: string[]
   status: '사용중' | '미사용' | '삭제예정'
   login_id: string | null
+  password: string | null
   url: string | null
   admin_url: string | null
   cost: number | null

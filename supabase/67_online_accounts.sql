@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 67. 계정관리 (노션 [실별 온라인 관리 정보] 29건) — 경영 > 업체정보 아래 메뉴
--- ※ 비밀번호는 보안상 이 테이블에 저장하지 않습니다(노션/비밀번호 관리자에서 계속 관리).
--- 관리자 전용(RLS). 몇 번 실행해도 안전: notion_url 기준으로 갱신/등록.
+-- 조회: 재직 직원 누구나(로그인용 공용 계정) / 등록·수정·삭제: 관리자만.
+-- 비밀번호는 68번 파일(별도 전달)로 넣습니다. 몇 번 실행해도 안전.
 -- =====================================================================
 create table if not exists public.online_accounts (
   id          uuid primary key default gen_random_uuid(),
@@ -10,6 +10,7 @@ create table if not exists public.online_accounts (
   kinds       text[] not null default '{}', -- 유형(업무활용·커머스·홍보마케팅 …)
   status      text not null default '사용중' check (status in ('사용중','미사용','삭제예정')),
   login_id    text,                         -- 아이디
+  password    text,                         -- 비밀번호(공용 계정)
   url         text,
   admin_url   text,                         -- URL (관리자 모드)
   cost        numeric,                      -- 유지비
@@ -20,8 +21,13 @@ create table if not exists public.online_accounts (
   updated_at  timestamptz not null default now()
 );
 alter table public.online_accounts enable row level security;
+alter table public.online_accounts add column if not exists password text;
 drop policy if exists oa_all on public.online_accounts;
-create policy oa_all on public.online_accounts for all to authenticated
+drop policy if exists oa_read on public.online_accounts;
+drop policy if exists oa_write on public.online_accounts;
+create policy oa_read on public.online_accounts for select to authenticated
+  using (public.app_is_active_employee());
+create policy oa_write on public.online_accounts for all to authenticated
   using (public.app_is_admin()) with check (public.app_is_admin());
 
 insert into public.online_accounts (notion_url, name, dept, kinds, status, login_id, url, admin_url, modified_on) values

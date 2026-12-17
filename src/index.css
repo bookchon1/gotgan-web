@@ -1796,3 +1796,11 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .nt-tbl td{padding:9px 12px;border-top:1px solid var(--line-2);vertical-align:top;line-height:1.6}
 .nt-tbl td:first-child{font-weight:700;white-space:nowrap;color:var(--ink)}
 .nt-tbl tbody tr:nth-child(even) td{background:var(--surface-2,#faf9f4)}
+
+/* 공휴일 */
+.week div.hol strong{color:#c0392b}
+.week div.hol .wk-tag.hol-tag{color:#c0392b}
+.week div.cur.hol .wk-tag.hol-tag{color:#ffd9d4}
+.week div.cur.hol strong{color:#fff}
+.wk-today.hol{color:#c0392b}
+.today-foot.hol-next b{color:#c0392b}

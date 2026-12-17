@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth'
 import { AREAS } from '../data/areas'
 import { dateOnly } from '../lib/format'
 import { NoticeViewModal } from './Notices'
+import { holidayName, nextHoliday } from '../data/holidays'
 import type { WorkTask, Approval, ApprovalLine, Notice, Payslip, PayrollRun } from '../types/db'
 
 /* 정기 일정 — 요일별 고정 안내 (0=일 … 6=토) */
@@ -163,6 +164,12 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bdayQ.data, todayYmd])
   const weekly = WEEKLY[now.getDay()]
+  const todayHoliday = holidayName(todayYmd)
+  const upHoliday = useMemo(() => {
+    const n = nextHoliday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    return n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayYmd])
   const rangeLabel = (l: LeaveRow) => {
     const a = dateOnly(l.start_date).slice(5)
     const b = dateOnly(l.end_date).slice(5)
@@ -198,7 +205,10 @@ export default function Dashboard() {
             <div className="today-date" style={{ marginTop: 2 }}>
               {now.getMonth() + 1}월 <b className="tnum">{now.getDate()}</b> {WD[now.getDay()]}요일
             </div>
-            {weekly && (
+            {todayHoliday && (
+              <div className="wk-today hol">🎌 오늘은 {todayHoliday}입니다.</div>
+            )}
+            {!todayHoliday && weekly && (
               <div className="wk-today">
                 <Icon name={now.getDay() === 1 ? 'users' : 'check'} size={13} className="icon" /> {weekly.msg}
               </div>
@@ -212,6 +222,12 @@ export default function Dashboard() {
             >
               <Icon name="calendar" size={15} className="icon" /> 일정표 보기 ›
             </button>
+            {upHoliday && (
+              <span className="today-foot hol-next" style={{ margin: 0 }}>
+                🎌 다음 공휴일 <b>{upHoliday.name}</b> {upHoliday.ymd.slice(5).replace('-', '/')}{' '}
+                <b className="tnum">D-{upHoliday.days}</b>
+              </span>
+            )}
             <span className="today-foot" style={{ margin: 0 }}>
               <Icon name="clock" size={15} className="icon" /> 마감 임박{' '}
               <b className="tnum">{taskQ.loading ? '…' : soonCount}건</b>
@@ -223,11 +239,18 @@ export default function Dashboard() {
             const d = new Date(mon)
             d.setDate(mon.getDate() + i)
             const cur = ymd(d) === todayYmd
+            const hol = holidayName(ymd(d))
             return (
-              <div key={i} className={cur ? 'cur' : undefined}>
+              <div key={i} className={[cur ? 'cur' : '', hol ? 'hol' : ''].filter(Boolean).join(' ') || undefined}>
                 <small>{WD[d.getDay()]}</small>
                 <strong>{d.getDate()}</strong>
-                {WEEKLY[d.getDay()] ? <em className="wk-tag">{WEEKLY[d.getDay()].tag}</em> : <i />}
+                {hol ? (
+                  <em className="wk-tag hol-tag">{hol.replace('대체공휴일', '대체휴일')}</em>
+                ) : WEEKLY[d.getDay()] ? (
+                  <em className="wk-tag">{WEEKLY[d.getDay()].tag}</em>
+                ) : (
+                  <i />
+                )}
               </div>
             )
           })}

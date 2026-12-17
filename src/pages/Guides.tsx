@@ -31,7 +31,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
     async () => await supabase.from('dept_guides').select('*').eq('dept_key', area).order('sort').order('created_at'),
     [area],
   )
-  const [sel, setSel] = useState<string>('overview')
+  const [sel, setSel] = useState<string>('overview') // 'overview' 또는 팀 이름
   const [kw, setKw] = useState('')
   const [edit, setEdit] = useState<DeptGuide | 'new' | null>(null)
   const all = q.data ?? []
@@ -45,7 +45,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
     return [...m.entries()]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown.map((g) => g.id).join(',')])
-  const cur = sel === 'overview' ? null : all.find((g) => g.id === sel) ?? null
+  const curTeam = sel === 'overview' ? null : groups.find(([t]) => t === sel) ?? null
   const done = all.filter(hasAny).length
 
   return (
@@ -68,44 +68,40 @@ function GuideList({ area, label }: { area: string; label: string }) {
           <button className={`gd3-ov${sel === 'overview' ? ' on' : ''}`} onClick={() => setSel('overview')}>
             전체 개요 <em>{all.length}</em>
           </button>
-          {groups.map(([t, items]) => (
-            <div key={t} className="gd3-grp">
-              <div className="gd3-gh">{t}<em>{items.length}</em></div>
-              {items.map((g) => (
-                <button key={g.id} className={`gd3-it${sel === g.id ? ' on' : ''}${hasAny(g) ? '' : ' dim'}`} onClick={() => setSel(g.id)}>
-                  {g.title}
-                </button>
-              ))}
-            </div>
-          ))}
+          <div className="gd3-grp">
+            {groups.map(([t, items]) => (
+              <button key={t} className={`gd3-it${sel === t ? ' on' : ''}`} onClick={() => setSel(t)}>
+                {t}<em>{items.length}</em>
+              </button>
+            ))}
+          </div>
           {!q.loading && shown.length === 0 && <div className="t-sub" style={{ padding: 10 }}>검색 결과가 없습니다.</div>}
         </aside>
 
         <section className="gd3-main">
-          {cur ? (
-            <GuideView g={cur} label={label} team={teamOf(cur)} canEdit={canEdit} onEdit={() => setEdit(cur)} />
+          {curTeam ? (
+            <TeamView team={curTeam[0]} items={curTeam[1]} label={label} canEdit={canEdit} onEdit={setEdit} onAdd={() => setEdit('new')} />
           ) : (
             <>
               <header className="gd3-hd">
                 <div className="gd3-crumb"><span>{label} 업무지침</span></div>
                 <h1>전체 개요</h1>
                 <p className="gd3-lede">
-                  {all.length}개 업무 중 <b>{done}개</b>가 작성되어 있습니다.{all.length - done > 0 ? ` 나머지 ${all.length - done}개는 준비 중입니다.` : ''}
+                  {groups.length}개 팀 · {all.length}개 업무 중 <b>{done}개</b>가 작성되어 있습니다.{all.length - done > 0 ? ` 나머지 ${all.length - done}개는 준비 중입니다.` : ''}
                 </p>
               </header>
-              {groups.map(([t, items]) => (
-                <div key={t} className="gd3-ovg">
-                  <h3><span className="gd3-chip">{t}</span><small>{items.filter(hasAny).length} / {items.length} 작성</small></h3>
-                  {items.map((g) => (
-                    <button key={g.id} className="gd3-row" onClick={() => setSel(g.id)}>
-                      <b>{g.title}</b>
-                      <span className="gd3-rs">{g.summary || lines(g.steps).slice(0, 3).join(' · ')}</span>
-                      <span className="gd3-rm">{[g.owner, g.cycle].filter(Boolean).join(' · ')}</span>
-                      <i className={hasAny(g) ? 'ok' : ''}>{hasAny(g) ? '작성됨' : '준비 중'}</i>
-                    </button>
-                  ))}
-                </div>
-              ))}
+              <div className="gd3-tgrid">
+                {groups.map(([t, items]) => (
+                  <button key={t} className="gd3-tcard" onClick={() => setSel(t)}>
+                    <div className="gd3-tc-h"><b>{t}</b><small>{items.filter(hasAny).length} / {items.length}</small></div>
+                    <div className="gd3-tc-bar"><i style={{ width: `${(items.filter(hasAny).length / items.length) * 100}%` }} /></div>
+                    <div className="gd3-tc-l">
+                      {items.slice(0, 6).map((g) => <span key={g.id} className={hasAny(g) ? '' : 'dim'}>{g.title}</span>)}
+                      {items.length > 6 && <span className="more">+{items.length - 6}</span>}
+                    </div>
+                  </button>
+                ))}
+              </div>
               {!q.loading && all.length === 0 && !q.error && (
                 <div className="gd3-blank"><b>등록된 업무지침이 없습니다.</b><span>{canEdit ? '[+ 지침 등록]으로 시작해 보세요.' : ''}</span></div>
               )}
@@ -120,7 +116,7 @@ function GuideList({ area, label }: { area: string; label: string }) {
           area={area}
           teams={[...new Set(all.map(teamOf))]}
           nextSort={all.length ? Math.max(...all.map((x) => x.sort)) + 1 : 0}
-          defaultTeam={cur ? (cur.team ?? '') : ''}
+          defaultTeam={curTeam ? curTeam[0] : ''}
           onClose={() => setEdit(null)}
           onSaved={() => { setEdit(null); q.reload() }}
         />
@@ -129,56 +125,69 @@ function GuideList({ area, label }: { area: string; label: string }) {
   )
 }
 
-/** 모든 실 공통 양식 — 비어 있는 항목도 같은 자리에 '—'로 보여 줍니다 */
-function GuideView({ g, label, team, canEdit, onEdit }: { g: DeptGuide; label: string; team: string; canEdit: boolean; onEdit: () => void }) {
+/** 팀 화면 — 팀 안의 업무들을 모두 같은 양식(요약 · 담당 · 주기 · 진행 순서 · 준비물/양식 · 유의사항)으로 보여 줍니다 */
+function TeamView({ team, items, label, canEdit, onEdit, onAdd }: {
+  team: string; items: DeptGuide[]; label: string; canEdit: boolean; onEdit: (g: DeptGuide) => void; onAdd: () => void
+}) {
+  const jump = (id: string) => document.getElementById(`gd-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  return (
+    <div>
+      <header className="gd3-hd">
+        <div className="gd3-crumb"><span>{label} 업무지침</span></div>
+        <div className="gd3-title">
+          <h1>{team}</h1>
+          {canEdit && <button className="gd3-edit" onClick={onAdd}>+ 업무 추가</button>}
+        </div>
+        <p className="gd3-lede">{items.length}개 업무가 있습니다.</p>
+        {items.length > 1 && (
+          <div className="gd3-jump">{items.map((g) => <button key={g.id} onClick={() => jump(g.id)}>{g.title}</button>)}</div>
+        )}
+      </header>
+      {items.map((g) => <TaskCard key={g.id} g={g} team={team} canEdit={canEdit} onEdit={() => onEdit(g)} />)}
+    </div>
+  )
+}
+
+function TaskCard({ g, team, canEdit, onEdit }: { g: DeptGuide; team: string; canEdit: boolean; onEdit: () => void }) {
   const steps = lines(g.steps)
   const mats = lines(g.materials)
   const cauts = lines(g.cautions)
-  const none = !hasAny(g)
   return (
-    <article>
-      <header className="gd3-hd">
-        <div className="gd3-crumb"><span className="gd3-chip">{team}</span><span>{label} 업무지침</span></div>
-        <div className="gd3-title">
-          <h1>{g.title}</h1>
-          {canEdit && <button className="gd3-edit" onClick={onEdit}>수정</button>}
+    <article className="gd3-task" id={`gd-${g.id}`}>
+      <header>
+        <div>
+          {g.title !== team && <h2>{g.title}</h2>}
+          {g.summary && <p className="gd3-lede">{g.summary}</p>}
         </div>
-        {g.summary && <p className="gd3-lede">{g.summary}</p>}
-        <dl className="gd3-facts">
-          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg><span><dt>담당</dt><dd>{g.owner || '—'}</dd></span></div>
-          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg><span><dt>주기·시기</dt><dd>{g.cycle || '—'}</dd></span></div>
-          <div><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M8 3v4M16 3v4M4 10h16" /></svg><span><dt>최종 수정</dt><dd>{dateOnly(g.updated_at)}</dd></span></div>
-        </dl>
+        {canEdit && <button className="gd3-edit" onClick={onEdit}>수정</button>}
       </header>
-
-      {none && (
+      <div className="gd3-meta">
+        <span><em>담당</em>{g.owner || '—'}</span>
+        <span><em>주기·시기</em>{g.cycle || '—'}</span>
+        <span><em>최종 수정</em>{dateOnly(g.updated_at)}</span>
+      </div>
+      {!hasAny(g) && (
         <div className="gd3-blank">
           <b>아직 작성된 내용이 없습니다.</b>
-          <span>{canEdit ? '[수정]을 눌러 아래 양식대로 채워 주세요.' : '담당 부서에서 준비 중입니다.'}</span>
+          <span>{canEdit ? '[수정]을 눌러 양식대로 채워 주세요.' : '담당 부서에서 준비 중입니다.'}</span>
         </div>
       )}
-
-      <Section title="진행 순서">
-        {steps.length ? <ol className="gd3-steps">{steps.map((t, i) => <li key={i}><span>{i + 1}</span><p>{t}</p></li>)}</ol> : <Empty />}
-      </Section>
-      <Section title="준비물 · 양식">
-        {mats.length ? <ul className="gd3-checks">{mats.map((t, i) => <li key={i}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t}</li>)}</ul> : <Empty />}
-      </Section>
-      <Section title="유의사항" warn>
-        {cauts.length ? <ul className="gd3-cautions">{cauts.map((t, i) => <li key={i}>{t}</li>)}</ul> : <Empty />}
-      </Section>
-      {g.body?.trim() && (
-        <Section title="추가 설명">
-          <NoticeBody text={g.body} />
-        </Section>
+      {steps.length > 0 && (
+        <Section title="진행 순서"><ol className="gd3-steps">{steps.map((t, i) => <li key={i}><span>{i + 1}</span><p>{t}</p></li>)}</ol></Section>
       )}
+      {mats.length > 0 && (
+        <Section title="준비물 · 양식"><ul className="gd3-checks">{mats.map((t, i) => <li key={i}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{t}</li>)}</ul></Section>
+      )}
+      {cauts.length > 0 && (
+        <Section title="유의사항" warn><ul className="gd3-cautions">{cauts.map((t, i) => <li key={i}>{t}</li>)}</ul></Section>
+      )}
+      {g.body?.trim() && <Section title="추가 설명"><NoticeBody text={g.body} /></Section>}
     </article>
   )
 }
 const Section = ({ title, warn, children }: { title: string; warn?: boolean; children: React.ReactNode }) => (
   <section className={`gd3-sec${warn ? ' warn' : ''}`}><h4>{title}</h4>{children}</section>
 )
-const Empty = () => <div className="gd3-none">—</div>
 
 function GuideEdit({ g, area, teams, nextSort, defaultTeam, onClose, onSaved }: {
   g: DeptGuide | null; area: string; teams: string[]; nextSort: number; defaultTeam: string; onClose: () => void; onSaved: () => void

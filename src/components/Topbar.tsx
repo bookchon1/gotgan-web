@@ -23,7 +23,9 @@ export default function Topbar({ onToggleSidebar }: { onToggleSidebar: () => voi
       </button>
       {/* 상단 위치 표시(브레드크럼): 섹션 › 현재 화면 */}
       <div className="bc">
-        {loc.pathname !== '/' && (<>
+        {loc.pathname === '/' ? (
+          <strong>{me?.name ?? '구성원'}님, 안녕하세요.</strong>
+        ) : (<>
         <strong>{crumb.main}</strong>
         {crumb.extra && (
           <>

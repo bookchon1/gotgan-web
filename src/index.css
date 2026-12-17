@@ -1742,3 +1742,11 @@ h1,h2,.pk-ch h3,.eyebrow{letter-spacing:-.005em}
 .login-row{display:flex;align-items:center;justify-content:space-between}
 .forgot-link{background:none;border:0;color:var(--brand-ink,#4a6340);font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
 .forgot-box{line-height:1.6;font-size:12.5px}
+
+/* 홈: 화면 높이를 꽉 채우고(아래 빈 공간 제거), 가로도 넓게 */
+main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
+#p-dashboard{display:flex;flex-direction:column;min-height:calc(100vh - 100px)}
+#p-dashboard .dash-2{flex:1 1 auto}
+.dash-side>.apbox{flex:1 1 0;min-height:64px}
+.dash-side>.apbox .dash-notes{overflow:hidden}
+@media(max-width:900px){#p-dashboard{min-height:0}.dash-side>.apbox{flex:none}}

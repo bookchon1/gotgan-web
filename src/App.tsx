@@ -25,6 +25,7 @@ import Approvals from './pages/Approvals'
 import Calendar from './pages/Calendar'
 import Documents from './pages/Documents'
 import Outreach from './pages/Outreach'
+import Policy from './pages/Policy'
 import MyPage from './pages/MyPage'
 import Partners from './pages/Partners'
 import Notices from './pages/Notices'
@@ -130,6 +131,15 @@ export default function App() {
           element={
             <RequireAdmin>
               <Accounting />
+            </RequireAdmin>
+          }
+        />
+
+        <Route
+          path="/policy"
+          element={
+            <RequireAdmin>
+              <Policy />
             </RequireAdmin>
           }
         />

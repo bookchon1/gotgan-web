@@ -10,6 +10,7 @@ export const PAGE_TITLES: Record<string, string> = {
   hr: '인사관리',
   labor: '노무관리',
   accounting: '회계관리',
+  policy: '정책관리',
   users: '사용자관리',
   security: '권한 검증',
   activity: '활동 기록',

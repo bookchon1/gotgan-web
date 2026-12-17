@@ -520,3 +520,36 @@ export interface LaborAttendance {
   dept_key: string | null // 근무 부서
   place: string | null // 업무 내용(무슨 일)
 }
+
+/** 정책 자금·지원 사업 (노션 [정책 자금&지원 사업 DB]) */
+export interface PolicyProgram {
+  id: string
+  name: string
+  agency: string | null
+  kind: string | null
+  status: string
+  apply_start: string | null
+  apply_end: string | null
+  announce_date: string | null
+  info_date: string | null
+  amount: number | null
+  manager: string | null
+  manager_email: string | null
+  info_url: string | null
+  file_url: string | null
+  summary: string | null
+  note: string | null
+  notion_url: string | null
+  created_at: string
+}
+/** 정책 사업 회의록·세부 일정 (노션 [정책 자금&지원 사업_회의록], 관련 사업으로 연결) */
+export interface PolicyMeeting {
+  id: string
+  program_id: string
+  title: string | null
+  meet_date: string | null
+  author: string | null
+  body: string | null
+  notion_url: string | null
+  created_at: string
+}

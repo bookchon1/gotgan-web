@@ -32,6 +32,7 @@ export const AREAS: Area[] = [
       { k: 'hr', t: '인사관리' },
       { k: 'labor', t: '노무관리' },
       { k: 'accounting', t: '회계관리' },
+      { k: 'policy', t: '정책관리' },
       { k: 'docs', t: '부서자료' },
       { k: 'tasks', t: '업무현황' },
     ],

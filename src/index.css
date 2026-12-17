@@ -1756,3 +1756,16 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .brand-card .bc-name{font-size:21px;letter-spacing:.07em;padding-left:.07em}
 .brand-card .bc-en{font-size:8.5px;letter-spacing:.34em;padding-left:.34em}
 .brand-card .bc-tag{font-size:10.5px;margin-top:1px}
+
+/* 정책관리 */
+.pol-stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pol-stats>div{display:flex;align-items:baseline;gap:10px;padding:9px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2)}
+.pol-stats span{font-size:12.5px;color:var(--muted);font-weight:600}
+.pol-stats b{font-size:17px;font-weight:800}
+.pol-stats .hot{border-color:var(--expense,#b3472f)}.pol-stats .hot b{color:var(--expense,#b3472f)}
+.pol-d{margin-left:6px;font-size:11px;font-weight:800;color:var(--muted)}.pol-d.soon{color:var(--expense,#b3472f)}
+.pol-row{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13.5px}
+.pol-row>span{flex:none;width:92px;color:var(--muted);font-weight:700;font-size:12.5px}.pol-row>div{flex:1;min-width:0;word-break:break-word}
+.pol-mh{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.pol-meet{border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;margin-top:8px;background:var(--surface-2,#faf9f4)}
+.pol-meet summary{cursor:pointer;font-weight:700;font-size:13.5px}.pol-meet summary .tnum{color:var(--muted);font-weight:600;margin-right:8px}

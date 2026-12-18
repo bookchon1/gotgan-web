@@ -1938,3 +1938,5 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .dash-people .dp-sec:first-child{padding-left:2px}
 .dash-people .dp-sec+.dp-sec{border-left:1px solid var(--line-2)}
 @media(max-width:600px){.dash-people,.dash-side .dash-people{grid-template-columns:1fr;gap:12px}.dash-people .dp-sec+.dp-sec{border-left:0;padding-left:2px}}
+
+.dn-tag.ok{background:var(--brand-soft);color:var(--brand-ink)}

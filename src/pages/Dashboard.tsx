@@ -101,7 +101,7 @@ export default function Dashboard() {
       if (a.status !== '승인' || a.kind === '지출결의서') return false
       return !(linesBy[a.id] ?? []).some((l) => l.role === '회계접수' && l.decided === '대기')
     }
-    const drafted = all.filter((a) => a.drafter_id === myId && !isDone(a)).sort(byDate)
+    const drafted = all.filter((a) => a.drafter_id === myId).sort(byDate)
     const label = (a: Approval) => (isDone(a) ? '결재완료' : a.status === '반려' ? '반려' : a.status === '회수' ? '회수' : '결재진행중')
     // 받은문서: 참조 문서 + 수신 급여명세서
     const runYm: Record<string, string> = Object.fromEntries((runQ.data ?? []).map((r) => [r.id, r.ym]))
@@ -290,18 +290,21 @@ export default function Dashboard() {
           nav={nav}
         />
         <ApBox
-          title="상신문서"
-          desc="내가 결재 올린 문서"
+          title="결재문서"
+          desc={`내가 올린 문서의 결재 현황${apprBoxes.drafted.some((a) => apprBoxes.label(a) === '결재진행중') ? ` · 진행 중 ${apprBoxes.drafted.filter((a) => apprBoxes.label(a) === '결재진행중').length}건` : ''}`}
           to="/approvals?folder=drafted"
           loading={apLoading}
           total={apprBoxes.drafted.length}
-          items={apprBoxes.drafted.slice(0, 2).map((a) => ({ id: a.id, title: a.title ?? '(제목 없음)', sub: apprBoxes.label(a), date: (a.req_date ?? '').slice(0, 10) }))}
+          items={apprBoxes.drafted.slice(0, 3).map((a) => {
+            const st = apprBoxes.label(a)
+            return { id: a.id, title: a.title ?? '(제목 없음)', sub: st, date: (a.req_date ?? '').slice(0, 10), to: st === '결재완료' ? '/approvals?folder=done' : '/approvals?folder=drafted', done: st === '결재완료' }
+          })}
           empty="상신한 문서가 없습니다."
           nav={nav}
         />
         <ApBox
-          title="결재문서"
-          desc="내가 결재할 문서"
+          title="결재대기"
+          desc="내가 결재해야 할 문서"
           to="/approvals?folder=pending"
           loading={apLoading}
           total={apprBoxes.pending.length}
@@ -325,7 +328,7 @@ function ApBox({
   to: string
   loading: boolean
   total: number
-  items: { id: string; title: string; sub: string; date: string }[]
+  items: { id: string; title: string; sub: string; date: string; to?: string; done?: boolean }[]
   empty: string
   hot?: boolean
   nav: (to: string) => void
@@ -346,9 +349,9 @@ function ApBox({
       </div>
       <div className="dash-notes">
         {items.map((it) => (
-          <button key={it.id} className="dn-row" onClick={() => nav(to)}>
+          <button key={it.id} className="dn-row" onClick={() => nav(it.to ?? to)}>
             <span className="dn-title">{it.title}</span>
-            <span className="dn-tag">{it.sub}</span>
+            <span className={`dn-tag${it.done ? ' ok' : ''}`}>{it.sub}</span>
             <span className="dn-date tnum">{it.date.slice(5)}</span>
           </button>
         ))}

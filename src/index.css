@@ -1952,3 +1952,7 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 /* 홈 결재 카드 — 세 카드는 항상 같은 크기 (내용이 없어도 동일) */
 .dash-side>.apbox{flex:1 1 0;min-height:198px}
 .dash-side>.apbox .dash-notes,.dash-side .apbox .dash-notes:empty{display:block;flex:1 1 auto;min-height:0}
+
+/* 홈 결재 카드 — 한 줄을 촘촘하게 해서 전체 높이를 줄임 (3줄이 들어가는 최소 높이) */
+.dash-2 .dash-side .apbox .dn-row{padding:7px 2px}
+.dash-side>.apbox{min-height:158px}

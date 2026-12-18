@@ -98,9 +98,9 @@ export default function Approvals() {
     // 회계접수 단계가 아직 대기 중인 문서는 접수 전까지 완료 문서가 아님
     return !(linesByAppr[a.id] ?? []).some((l) => l.role === '회계접수' && l.decided === '대기')
   })
-  // 상신한 문서: 내가 올린 문서 전부 (결재 완료 · 결재 진행중 표시). 완료 문서함에도 함께 나온다.
+  // 상신한 문서: 내가 올린 문서 중 아직 완료되지 않은 것 (결재가 끝나면 완료문서로 이동)
   const doneIds = new Set(done.map((d) => d.id))
-  const drafted = all.filter((a) => a.drafter_id === myId)
+  const drafted = all.filter((a) => a.drafter_id === myId && !doneIds.has(a.id))
   const stateLabel = (a: Approval) => (doneIds.has(a.id) ? '결재완료' : a.status === '반려' ? '반려' : a.status === '회수' ? '회수' : '결재진행중')
 
   const baseList = folder === 'pending' ? pending : folder === 'drafted' ? drafted : folder === 'received' ? ccDocs : folder === 'temp' ? temps : done
@@ -296,7 +296,7 @@ export default function Approvals() {
             ) : (
               '지금 결재할 문서가 없습니다.'
             )}
-            {drafted.filter((a) => !doneIds.has(a.id) && a.status === '진행').length > 0 && ` · 결재가 진행 중인 상신 ${drafted.filter((a) => !doneIds.has(a.id) && a.status === '진행').length}건`}
+            {drafted.filter((a) => a.status === '진행').length > 0 && ` · 결재가 진행 중인 상신 ${drafted.filter((a) => a.status === '진행').length}건`}
           </p>
         </div>
         <button className="ap-new" onClick={() => setDraftOpen(true)}>

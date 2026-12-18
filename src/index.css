@@ -1944,3 +1944,7 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 /* 홈 결재 카드 — 크기 고정, 최근 3건만 (스크롤 없음) */
 .dash-side>.apbox{display:flex;flex-direction:column;min-height:120px}
 .dash-side>.apbox .dash-notes{flex:1 1 0;min-height:0;overflow:hidden}
+
+/* 홈 결재 카드 — 3건이 항상 다 보이는 높이 확보 (낮은 화면에서는 카드가 줄지 않고 페이지가 스크롤) */
+.dash-side>.apbox{flex:1 0 auto;min-height:0}
+.dash-side>.apbox .dash-notes{flex:1 0 auto;min-height:142px}

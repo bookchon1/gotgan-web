@@ -1940,3 +1940,7 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 @media(max-width:600px){.dash-people,.dash-side .dash-people{grid-template-columns:1fr;gap:12px}.dash-people .dp-sec+.dp-sec{border-left:0;padding-left:2px}}
 
 .dn-tag.ok{background:var(--brand-soft);color:var(--brand-ink)}
+
+/* 홈 결재 카드 — 크기는 고정, 문서가 많으면 카드 안에서 스크롤 (최근 10건) */
+.dash-side>.apbox{display:flex;flex-direction:column;min-height:120px}
+.dash-side>.apbox .dash-notes{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

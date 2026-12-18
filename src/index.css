@@ -1956,3 +1956,9 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 /* 홈 결재 카드 — 한 줄을 촘촘하게 해서 전체 높이를 줄임 (3줄이 들어가는 최소 높이) */
 .dash-2 .dash-side .apbox .dn-row{padding:7px 2px}
 .dash-side>.apbox{min-height:158px}
+
+/* 홈 — 화면 안에 다 들어오도록 우측 카드를 더 촘촘하게 (3건 표시 유지) */
+.dash-side{gap:12px}
+.dash-side>.panel{padding:13px 16px}
+.dash-2 .dash-side .apbox .dn-row{padding:5px 2px}
+.dash-side>.apbox{min-height:134px}

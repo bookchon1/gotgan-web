@@ -17,13 +17,14 @@ const KIND_BADGE: Record<string, { cls: string; label: string }> = {
   일반: { cls: 'badge', label: '일반' },
 }
 
-type Folder = 'pending' | 'received' | 'drafted' | 'done' | 'cc' | 'temp'
+type Folder = 'pending' | 'received' | 'drafted' | 'done' | 'temp'
 
 export default function Approvals() {
   const { me, isAdmin } = useAuth()
   const [folder, setFolder] = useState<Folder>(() => {
-    const f = new URLSearchParams(window.location.search).get('folder') as Folder | null
-    return f && ['pending', 'received', 'drafted', 'done', 'cc', 'temp'].includes(f) ? f : 'pending'
+    const raw = new URLSearchParams(window.location.search).get('folder')
+    const f = (raw === 'cc' ? 'received' : raw) as Folder | null // 참조문서는 수신문서로 합침
+    return f && ['pending', 'received', 'drafted', 'done', 'temp'].includes(f) ? f : 'pending'
   })
   const [openId, setOpenId] = useState<string | null>(null) // 내용을 펼친 문서
 
@@ -102,7 +103,7 @@ export default function Approvals() {
   const drafted = all.filter((a) => a.drafter_id === myId)
   const stateLabel = (a: Approval) => (doneIds.has(a.id) ? '결재완료' : a.status === '반려' ? '반려' : a.status === '회수' ? '회수' : '결재진행중')
 
-  const baseList = folder === 'pending' ? pending : folder === 'drafted' ? drafted : folder === 'cc' ? ccDocs : folder === 'temp' ? temps : done
+  const baseList = folder === 'pending' ? pending : folder === 'drafted' ? drafted : folder === 'received' ? ccDocs : folder === 'temp' ? temps : done
   // 검색·필터: 제목/문서번호/기안자, 종류, 기간(기안일), 상태
   const [kw, setKw] = useState('')
   const [kindF, setKindF] = useState('all')
@@ -130,11 +131,9 @@ export default function Approvals() {
         ? '수신문서'
         : folder === 'drafted'
           ? '상신문서'
-          : folder === 'cc'
-            ? '참조문서'
-            : folder === 'temp'
-              ? '임시보관'
-              : '완료문서'
+          : folder === 'temp'
+            ? '임시보관'
+            : '완료문서'
 
   const loading = apprQ.loading || linesQ.loading
   const hasAct = folder === 'pending' || folder === 'drafted' || folder === 'temp'
@@ -307,22 +306,13 @@ export default function Approvals() {
 
       <nav className="ap-tabs" role="tablist">
         <Tab k="pending" cur={folder} set={setFolder} title="결재대기" n={pending.length} hot />
-        <Tab k="received" cur={folder} set={setFolder} title="수신문서" n={mySlips.length} />
+        <Tab k="received" cur={folder} set={setFolder} title="수신문서" n={ccDocs.length + mySlips.length} />
         <Tab k="drafted" cur={folder} set={setFolder} title="상신문서" n={drafted.length} />
         <Tab k="done" cur={folder} set={setFolder} title="완료문서" n={done.length} />
-        <Tab k="cc" cur={folder} set={setFolder} title="참조문서" n={ccDocs.length} />
         <Tab k="temp" cur={folder} set={setFolder} title="임시보관" n={temps.length} />
       </nav>
 
-      {folder === 'received' ? (
-        <ReceivedBox
-          slips={mySlips}
-          runYm={runYm}
-          loading={mySlipsQ.loading || runsQ.loading}
-          error={mySlipsQ.error}
-          meName={me?.name ?? ''}
-        />
-      ) : (
+      {!(folder === 'received' && ccDocs.length === 0 && (mySlips.length > 0 || mySlipsQ.loading)) && (
       <section className="ap-card">
         <ErrorBanner error={apprQ.error} table="approvals" />
         {actErr && <div className="login-alert err" style={{ margin: '0 0 8px' }}>{actErr}</div>}
@@ -516,7 +506,7 @@ export default function Approvals() {
                   <td colSpan={hasAct ? 6 : 5}>
                     <div className="ap-zero">
                       <i>{folder === 'pending' ? '✓' : '·'}</i>
-                      <b>{filtering ? '조건에 맞는 문서가 없습니다' : folder === 'pending' ? '결재할 문서가 없습니다' : folder === 'temp' ? '임시보관한 문서가 없습니다' : '문서가 없습니다'}</b>
+                      <b>{filtering ? '조건에 맞는 문서가 없습니다' : folder === 'pending' ? '결재할 문서가 없습니다' : folder === 'temp' ? '임시보관한 문서가 없습니다' : folder === 'received' ? '수신된 문서가 없습니다' : '문서가 없습니다'}</b>
                       <span>
                         {filtering
                           ? '검색어나 필터를 바꿔 보세요.'
@@ -532,6 +522,9 @@ export default function Approvals() {
           </table>
         </div>
       </section>
+      )}
+      {folder === 'received' && (mySlips.length > 0 || mySlipsQ.loading || !!mySlipsQ.error) && (
+        <ReceivedBox slips={mySlips} runYm={runYm} loading={mySlipsQ.loading || runsQ.loading} error={mySlipsQ.error} meName={me?.name ?? ''} />
       )}
 
       {reDraft && (
@@ -636,7 +629,7 @@ function ReceivedBox({
       <div className="panel-h">
         <div>
           <h2>
-            수신문서 <span className="count">{loading ? '…' : slips.length}</span>
+            급여명세서 <span className="count">{loading ? '…' : slips.length}</span>
           </h2>
         </div>
       </div>

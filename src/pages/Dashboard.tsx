@@ -259,8 +259,7 @@ export default function Dashboard() {
               ) : (
                 <div className="t-sub">{leaveQ.error ? '불러오지 못했습니다 (SQL 71번 실행 필요)' : '오늘 휴가자가 없습니다.'}</div>
               )}
-              <div className="dp-h dp-h2">📅 이번 주 예정</div>
-              {weekLeaves.length ? (
+              {weekLeaves.length > 0 && (
                 <div className="dp-wk">
                   {weekLeaves.map((w) => (
                     <div key={w.ymd}>
@@ -273,8 +272,6 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="t-sub">이번 주 남은 휴가 예정이 없습니다.</div>
               )}
             </div>
             <div className="dp-sec">

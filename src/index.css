@@ -1969,3 +1969,5 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .dp-wk>div{display:flex;gap:10px;align-items:baseline}
 .dp-wk b{flex:none;min-width:38px;font-size:12px;font-weight:800;color:var(--brand-ink)}
 .dp-wk small{color:var(--muted);font-weight:600}
+
+.dp-wk{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-2);gap:3px;font-size:12.5px}

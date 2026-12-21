@@ -1971,3 +1971,8 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .dp-wk small{color:var(--muted);font-weight:600}
 
 .dp-wk{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-2);gap:3px;font-size:12.5px}
+
+/* 홈 — 위쪽 빈 여백을 줄여 아래쪽이 잘리지 않게 */
+main:has(#p-dashboard){padding-top:8px;padding-bottom:12px}
+#p-dashboard{min-height:calc(100vh - 80px)}
+#p-dashboard>.panel:first-of-type{margin-bottom:12px}

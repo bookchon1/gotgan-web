@@ -1962,3 +1962,10 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 .dash-side>.panel{padding:13px 16px}
 .dash-2 .dash-side .apbox .dn-row{padding:5px 2px}
 .dash-side>.apbox{min-height:134px}
+
+/* 대시보드 — 이번 주 예정 (날짜별 휴가자) */
+.dp-h2{margin-top:14px}
+.dp-wk{display:grid;gap:5px;font-size:13px}
+.dp-wk>div{display:flex;gap:10px;align-items:baseline}
+.dp-wk b{flex:none;min-width:38px;font-size:12px;font-weight:800;color:var(--brand-ink)}
+.dp-wk small{color:var(--muted);font-weight:600}

@@ -15,7 +15,7 @@ const WEEKLY: Record<number, { tag: string; msg: string }> = {
   1: { tag: '전체 주간회의', msg: '오늘은 오전 9시 30분부터 전체 주간회의가 있습니다.' },
   5: { tag: '청소·분리수거', msg: '오늘은 청소 및 분리수거 하는 날입니다.' },
 }
-interface LeaveRow { employee_id: string; employee_name: string; leave_type: string; start_date: string; end_date: string }
+interface LeaveRow { employee_id: string; employee_name: string; leave_type: string; start_date: string; end_date: string; status?: string }
 
 /* ── 날짜 유틸 (브라우저 로컬 = 사용자 시간대) ── */
 const WD = ['일', '월', '화', '수', '목', '금', '토']
@@ -122,7 +122,21 @@ export default function Dashboard() {
   // 휴가자: 오늘 / 이번 주(오늘 이후 시작)
   const leaves = leaveQ.data ?? []
   const leaveToday = leaves.filter((l) => dateOnly(l.start_date) <= todayYmd && dateOnly(l.end_date) >= todayYmd)
-  const leaveWeek = leaves.filter((l) => dateOnly(l.start_date) > todayYmd)
+  // 이번 주 남은 평일(내일~금)별 휴가자
+  const weekLeaves = useMemo(() => {
+    const out: { ymd: string; label: string; people: { name: string; sub: string }[] }[] = []
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)
+      const y = ymd(d)
+      if (y <= todayYmd) continue
+      const people = leaves
+        .filter((l) => dateOnly(l.start_date) <= y && dateOnly(l.end_date) >= y)
+        .map((l) => ({ name: l.employee_name, sub: /반차/.test(l.leave_type) ? l.leave_type : l.status === '신청' ? '신청' : '' }))
+      if (people.length) out.push({ ymd: y, label: `${d.getMonth() + 1}/${d.getDate()}`, people })
+    }
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaveQ.data, todayYmd])
   // 생일: 이번 주(월~일). 오늘은 강조
   const bdays = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i))
@@ -139,11 +153,6 @@ export default function Dashboard() {
   }, [bdayQ.data, todayYmd])
   const weekly = WEEKLY[now.getDay()]
   const todayHoliday = holidayName(todayYmd)
-  const rangeLabel = (l: LeaveRow) => {
-    const a = dateOnly(l.start_date).slice(5)
-    const b = dateOnly(l.end_date).slice(5)
-    return a === b ? a : `${a}~${b}`
-  }
   const notices = noticeQ.data ?? []
 
   return (
@@ -243,23 +252,29 @@ export default function Dashboard() {
                 <div className="dp-chips">
                   {leaveToday.map((l, i) => (
                     <span className="dp-chip" key={i}>
-                      {l.employee_name} {/반차/.test(l.leave_type) && <small>{l.leave_type}</small>}
+                      {l.employee_name} {/반차/.test(l.leave_type) ? <small>{l.leave_type}</small> : l.status === '신청' ? <small>신청</small> : null}
                     </span>
                   ))}
                 </div>
               ) : (
-                <div className="t-sub">{leaveQ.error ? '불러오지 못했습니다 (SQL 60번 실행 필요)' : '오늘 휴가자가 없습니다.'}</div>
+                <div className="t-sub">{leaveQ.error ? '불러오지 못했습니다 (SQL 71번 실행 필요)' : '오늘 휴가자가 없습니다.'}</div>
               )}
-              {leaveWeek.length > 0 && (
-                <div className="dp-sub">
-                  이번 주 예정:{' '}
-                  {leaveWeek.map((l, i) => (
-                    <span key={i}>
-                      {i > 0 && ' · '}
-                      {l.employee_name} {rangeLabel(l)}
-                    </span>
+              <div className="dp-h dp-h2">📅 이번 주 예정</div>
+              {weekLeaves.length ? (
+                <div className="dp-wk">
+                  {weekLeaves.map((w) => (
+                    <div key={w.ymd}>
+                      <b>{w.label}</b>
+                      <span>
+                        {w.people.map((p, i) => (
+                          <span key={i}>{i > 0 && ', '}{p.name}{p.sub && <small> {p.sub}</small>}</span>
+                        ))}
+                      </span>
+                    </div>
                   ))}
                 </div>
+              ) : (
+                <div className="t-sub">이번 주 남은 휴가 예정이 없습니다.</div>
               )}
             </div>
             <div className="dp-sec">

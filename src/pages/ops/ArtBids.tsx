@@ -71,10 +71,6 @@ export default function ArtBids() {
   const empName = (id: string | null) => emps.find((e) => e.id === id)?.name ?? ''
   const all = q.data ?? []
 
-  const live = all.filter((b) => ACTIVE.includes(b.status))
-  const soon = live.filter((b) => b.due_date && dayDiff(dateOnly(b.due_date)) >= 0 && dayDiff(dateOnly(b.due_date)) <= 7).length
-  const won_ = all.filter((b) => b.status === '낙찰').length
-  const lost = all.filter((b) => b.status === '탈락').length
 
   const list = useMemo(() => {
     const k = kw.trim()
@@ -102,21 +98,17 @@ export default function ArtBids() {
       />
       <ErrorBanner error={q.error} table="art_bids (SQL 72 실행 필요)" />
 
-      <div className="bid-sum">
-        <div><em>진행 중</em><b>{live.length}</b></div>
-        <div className={soon ? 'hot' : ''}><em>7일 내 마감</em><b>{soon}</b></div>
-        <div><em>낙찰</em><b>{won_}</b></div>
-        <div><em>탈락</em><b>{lost}</b></div>
-      </div>
-
-      <div className="panel" style={{ marginTop: 14 }}>
+      <div className="panel">
         <div className="toolbar">
           <div className="tabs">
             {([['live', '진행 중'], ['done', '종료'], ['all', '전체']] as const).map(([k, t]) => (
               <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>
             ))}
           </div>
-          <input className="ctl" style={{ width: 220, marginLeft: 'auto' }} placeholder="공고명·발주처 검색" value={kw} onChange={(e) => setKw(e.target.value)} />
+          <label className="search" style={{ marginLeft: 'auto' }}>
+            <svg className="icon" width="16" height="16" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+            <input placeholder="공고명·발주처 검색" value={kw} onChange={(e) => setKw(e.target.value)} />
+          </label>
         </div>
         <div className="tbl-wrap">
           <table className="rowtbl bid-tbl">

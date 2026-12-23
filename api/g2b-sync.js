@@ -10,9 +10,9 @@ import { createClient } from '@supabase/supabase-js'
 export const config = { maxDuration: 60 }
 
 // 공공데이터포털 개발계정 화면의 End Point 는 .../ad/BidPublicInfoService02 — 안 되면 이전 주소로 한 번 더 시도
-const BASES = (process.env.G2B_BASE_URL ? [process.env.G2B_BASE_URL] : []).concat([
-  'https://apis.data.go.kr/1230000/ad/BidPublicInfoService02',
-  'https://apis.data.go.kr/1230000/ad/BidPublicInfoService',
+const BASES = (process.env.G2B_BASE_URL ? [{ base: process.env.G2B_BASE_URL, suf: '02' }] : []).concat([
+  { base: 'https://apis.data.go.kr/1230000/ad/BidPublicInfoService02', suf: '02' }, // 새 서비스: 오퍼레이션 이름 끝에 02
+  { base: 'https://apis.data.go.kr/1230000/ad/BidPublicInfoService', suf: '' }, // 이전 주소(예비)
 ])
 let goodBase = null
 let trace = [] // 진단용: 호출마다 결과코드·건수를 남긴다
@@ -32,9 +32,9 @@ const str = (v) => (v == null ? '' : String(v).trim())
 async function call(op, params, key) {
   const qs = new URLSearchParams({ serviceKey: key, type: 'json', inqryDiv: '1', numOfRows: '200', ...params })
   const errs = []
-  for (const base of goodBase ? [goodBase] : BASES) {
+  for (const { base, suf } of goodBase ? [goodBase] : BASES) {
     const tag = base.split('/').pop()
-    const r = await fetch(`${base}/${op}?${qs}`, { headers: { accept: 'application/json' } })
+    const r = await fetch(`${base}/${op}${suf}?${qs}`, { headers: { accept: 'application/json' } })
     const txt = await r.text()
     let j
     try { j = JSON.parse(txt) } catch {
@@ -52,11 +52,11 @@ async function call(op, params, key) {
       continue
     }
     if (head && head.resultCode && head.resultCode !== '00') {
-      if (head.resultCode === '03') { goodBase = base; return { items: [], total: 0 } } // 데이터 없음
+      if (head.resultCode === '03') { goodBase = { base, suf }; return { items: [], total: 0 } } // 데이터 없음
       errs.push(`[${tag}] ${head.resultCode} ${head.resultMsg}`)
       continue
     }
-    goodBase = base
+    goodBase = { base, suf }
     const body = bodyX
     let items = body?.items
     if (items && !Array.isArray(items)) items = items.item ?? []
@@ -70,6 +70,8 @@ async function fetchAll(op, code, bgn, end, key) {
   const out = []
   for (let page = 1; page <= 10; page++) {
     const { items, total } = await call(op, { indstrytyCd: code, inqryBgnDt: bgn, inqryEndDt: end, pageNo: String(page) }, key)
+    // 업종 필터가 무시되면 전체 공고가 쏟아지므로(수천 건) 등록하지 않고 멈춘다
+    if (total > 400) throw new Error(`${op}: 업종 필터(${code})가 적용되지 않은 것 같습니다(7일간 ${total}건) — 등록하지 않음`)
     out.push(...items)
     if (out.length >= total || items.length === 0) break
   }

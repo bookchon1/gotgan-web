@@ -40,15 +40,23 @@ async function call(op, params, key) {
       lastErr = new Error(`${op}: JSON 아님(${r.status}) ${txt.slice(0, 160).replace(/\s+/g, ' ')}`)
       continue // 주소가 맞지 않으면 다음 주소로
     }
-    const head = j?.response?.header
-    trace.push({ op: op.replace('getBidPblancListInfo', '').replace('PPSSrch', ''), ind: params.indstrytyCd || '전체', win: String(params.inqryBgnDt || '').slice(0, 8), base: base.split('/').pop(), code: head?.resultCode, msg: head?.resultMsg, total: j?.response?.body?.totalCount })
+    // 정상 응답은 {response:{header,body}}. 오류는 다른 모양(예: {"nkoneps...ResponseError":{header}} 이나 {header,body})으로 올 수 있어 둘 다 찾는다.
+    let root = j?.response || j
+    if (root && !root.header) root = Object.values(j || {}).find((v) => v && typeof v === 'object' && v.header) || root
+    const head = root?.header
+    const bodyX = root?.body
+    trace.push({ op: op.replace('getBidPblancListInfo', '').replace('PPSSrch', ''), ind: params.indstrytyCd || '전체', win: String(params.inqryBgnDt || '').slice(0, 8), base: base.split('/').pop(), code: head?.resultCode, msg: head?.resultMsg, total: bodyX?.totalCount })
+    if (!head && !bodyX) {
+      lastErr = new Error(`${op}: 알 수 없는 응답 모양 → ${txt.slice(0, 220).replace(/\s+/g, ' ')}`)
+      continue
+    }
     if (head && head.resultCode && head.resultCode !== '00') {
       if (head.resultCode === '03') { goodBase = base; return { items: [], total: 0 } } // 데이터 없음
       lastErr = new Error(`${op}: ${head.resultCode} ${head.resultMsg}`)
       continue
     }
     goodBase = base
-    const body = j?.response?.body
+    const body = bodyX
     let items = body?.items
     if (items && !Array.isArray(items)) items = items.item ?? []
     if (items && !Array.isArray(items)) items = [items]

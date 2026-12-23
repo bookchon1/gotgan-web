@@ -92,8 +92,9 @@ export default function ArtBids() {
       else {
         let m = `최근 ${j.days}일 공고 ${j.fetched}건 조회 · 진행 중 ${j.open}건 · 새로 등록 ${j.added}건`
         if (!j.fetched) {
-          const t = (j.trace ?? []).map((x: { op: string; ind: string; code?: string; msg?: string; total?: number }) => `${x.op}/${x.ind}:${x.code ?? '-'} ${x.msg ?? ''} (${x.total ?? 0}건)`).join(' | ')
-          m += ` — 진단: ${t}${j.probe ? ` | 업종필터 없이 ${j.probe.total ?? j.probe.error}건` : ''}`
+          const seen = new Set<string>()
+          for (const x of (j.trace ?? []) as { code?: string; msg?: string }[]) seen.add(`${x.code ?? '코드없음'} ${x.msg ?? ''}`.trim())
+          m += ` — 확인용: 응답 ${[...seen].join(' / ') || '없음'}${j.probe ? ` · 업종 제한 없이 조회 ${j.probe.total ?? j.probe.error}건` : ''}`
         }
         setSyncMsg(m)
       }
@@ -128,8 +129,8 @@ export default function ArtBids() {
         title="입찰관리"
         actions={canEdit ? (
           <>
-            <button className="btn pri" onClick={pull} disabled={syncing}>{syncing ? '가져오는 중…' : '나라장터 가져오기'}</button>
-            <button className="btn pri" onClick={() => setEdit('new')}>+ 입찰 등록</button>
+            <button className="btn pri" onClick={pull} disabled={syncing}>{syncing ? '가져오는 중…' : '+ 나라장터'}</button>
+            <button className="btn pri" onClick={() => setEdit('new')}>+ 등록</button>
           </>
         ) : undefined}
       />

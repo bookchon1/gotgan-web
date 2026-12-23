@@ -88,7 +88,7 @@ export default function ArtBids() {
       const j = await r.json().catch(() => null)
       if (r.status === 501) setSyncMsg('아직 설정되지 않았습니다. Vercel 환경변수(G2B_SERVICE_KEY 등)를 확인하세요.')
       else if (!r.ok || !j) setSyncMsg(j?.error || `오류(${r.status})`)
-      else if (j.errors?.length) setSyncMsg(`일부 실패: ${j.errors[0]}`)
+      else if (j.errors?.length) setSyncMsg(`일부 실패: ${j.errors[0]}${j.keyInfo ? ` · 서버가 읽은 키 길이 ${j.keyInfo.len}자${j.keyInfo.trimmed ? '(앞뒤 공백 제거됨)' : ''}${j.keyInfo.decoded ? '(%인코딩 해제됨)' : ''}` : ''}`)
       else {
         let m = `최근 ${j.days}일 공고 ${j.fetched}건 조회 · 진행 중 ${j.open}건 · 새로 등록 ${j.added}건`
         if (!j.fetched) {

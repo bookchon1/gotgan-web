@@ -31,13 +31,14 @@ const str = (v) => (v == null ? '' : String(v).trim())
 
 async function call(op, params, key) {
   const qs = new URLSearchParams({ serviceKey: key, type: 'json', inqryDiv: '1', numOfRows: '200', ...params })
-  let lastErr = null
+  const errs = []
   for (const base of goodBase ? [goodBase] : BASES) {
+    const tag = base.split('/').pop()
     const r = await fetch(`${base}/${op}?${qs}`, { headers: { accept: 'application/json' } })
     const txt = await r.text()
     let j
     try { j = JSON.parse(txt) } catch {
-      lastErr = new Error(`${op}: JSON 아님(${r.status}) ${txt.slice(0, 160).replace(/\s+/g, ' ')}`)
+      errs.push(`[${tag}] JSON 아님(${r.status}) ${txt.slice(0, 120).replace(/\s+/g, ' ')}`)
       continue // 주소가 맞지 않으면 다음 주소로
     }
     // 정상 응답은 {response:{header,body}}. 오류는 다른 모양(예: {"nkoneps...ResponseError":{header}} 이나 {header,body})으로 올 수 있어 둘 다 찾는다.
@@ -47,12 +48,12 @@ async function call(op, params, key) {
     const bodyX = root?.body
     trace.push({ op: op.replace('getBidPblancListInfo', '').replace('PPSSrch', ''), ind: params.indstrytyCd || '전체', win: String(params.inqryBgnDt || '').slice(0, 8), base: base.split('/').pop(), code: head?.resultCode, msg: head?.resultMsg, total: bodyX?.totalCount })
     if (!head && !bodyX) {
-      lastErr = new Error(`${op}: 알 수 없는 응답 모양 → ${txt.slice(0, 220).replace(/\s+/g, ' ')}`)
+      errs.push(`[${tag}] ${txt.slice(0, 200).replace(/\s+/g, ' ')}`)
       continue
     }
     if (head && head.resultCode && head.resultCode !== '00') {
       if (head.resultCode === '03') { goodBase = base; return { items: [], total: 0 } } // 데이터 없음
-      lastErr = new Error(`${op}: ${head.resultCode} ${head.resultMsg}`)
+      errs.push(`[${tag}] ${head.resultCode} ${head.resultMsg}`)
       continue
     }
     goodBase = base
@@ -62,7 +63,7 @@ async function call(op, params, key) {
     if (items && !Array.isArray(items)) items = [items]
     return { items: items || [], total: Number(body?.totalCount || 0) }
   }
-  throw lastErr || new Error(`${op}: 응답 없음`)
+  throw new Error(`${op.replace('getBidPblancListInfo', '')}: ${errs.join(' || ') || '응답 없음'}`)
 }
 
 async function fetchAll(op, code, bgn, end, key) {
@@ -98,7 +99,7 @@ function toRow(it, kind, code) {
   }
 }
 
-async function run(days, key, db) {
+async function run(days, key, db, keyInfo) {
   const now = Date.now()
   const nowKst = kst(now)
   const nowStr = `${nowKst.getUTCFullYear()}-${pad(nowKst.getUTCMonth() + 1)}-${pad(nowKst.getUTCDate())} ${pad(nowKst.getUTCHours())}:${pad(nowKst.getUTCMinutes())}`
@@ -109,7 +110,7 @@ async function run(days, key, db) {
     wins.push([stamp(from, false), stamp(to, true)])
   }
   trace = []
-  const report = { days, codes: CODES, fetched: 0, open: 0, added: 0, skipped: 0, errors: [], trace: [], probe: null }
+  const report = { days, codes: CODES, fetched: 0, open: 0, added: 0, skipped: 0, errors: [], trace: [], probe: null, keyInfo }
   const rows = new Map()
   for (const [kind, op] of OPS) {
     for (const code of CODES) {
@@ -154,7 +155,10 @@ export default async function handler(req, res) {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
   const anon = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
-  const key = process.env.G2B_SERVICE_KEY
+  const rawKey = process.env.G2B_SERVICE_KEY || ''
+  let key = rawKey.trim().replace(/^["']|["']$/g, '')
+  const keyInfo = { len: key.length, trimmed: key.length !== rawKey.length }
+  if (/%[0-9A-Fa-f]{2}/.test(key)) { try { key = decodeURIComponent(key); keyInfo.decoded = true } catch { /* 그대로 사용 */ } }
   const configured = !!(url && anon && svc && key)
   if (req.method === 'GET' && !req.headers.authorization) return res.status(200).json({ configured })
   if (!configured) return res.status(501).json({ error: 'not_configured' })
@@ -177,7 +181,7 @@ export default async function handler(req, res) {
     } else return res.status(405).json({ error: 'method' })
 
     const db = createClient(url, svc, { auth: { persistSession: false } })
-    const report = await run(days, key, db)
+    const report = await run(days, key, db, keyInfo)
     return res.status(200).json({ ok: report.errors.length === 0, ...report })
   } catch (e) {
     return res.status(500).json({ error: e instanceof Error ? e.message : String(e) })

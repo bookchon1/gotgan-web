@@ -1988,3 +1988,7 @@ main:has(#p-dashboard){padding-top:8px;padding-bottom:12px}
 .bid-dd.hot{background:var(--danger-soft);color:var(--danger)}
 .bid-dd.late{background:var(--danger);color:#fff}
 @media(max-width:700px){.bid-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 페이지 헤더 우측 버튼들: 같은 높이·같은 줄에 정렬 */
+.ph .acts{align-items:center;gap:6px}
+.ph .acts .btn{line-height:1.2}

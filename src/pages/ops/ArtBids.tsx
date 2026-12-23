@@ -89,7 +89,14 @@ export default function ArtBids() {
       if (r.status === 501) setSyncMsg('아직 설정되지 않았습니다. Vercel 환경변수(G2B_SERVICE_KEY 등)를 확인하세요.')
       else if (!r.ok || !j) setSyncMsg(j?.error || `오류(${r.status})`)
       else if (j.errors?.length) setSyncMsg(`일부 실패: ${j.errors[0]}`)
-      else setSyncMsg(`최근 ${j.days}일 공고 ${j.fetched}건 조회 · 진행 중 ${j.open}건 · 새로 등록 ${j.added}건`)
+      else {
+        let m = `최근 ${j.days}일 공고 ${j.fetched}건 조회 · 진행 중 ${j.open}건 · 새로 등록 ${j.added}건`
+        if (!j.fetched) {
+          const t = (j.trace ?? []).map((x: { op: string; ind: string; code?: string; msg?: string; total?: number }) => `${x.op}/${x.ind}:${x.code ?? '-'} ${x.msg ?? ''} (${x.total ?? 0}건)`).join(' | ')
+          m += ` — 진단: ${t}${j.probe ? ` | 업종필터 없이 ${j.probe.total ?? j.probe.error}건` : ''}`
+        }
+        setSyncMsg(m)
+      }
       if (j?.added) q.reload()
     } catch (e) {
       setSyncMsg(e instanceof Error ? e.message : String(e))
@@ -121,7 +128,7 @@ export default function ArtBids() {
         title="입찰관리"
         actions={canEdit ? (
           <>
-            <button className="btn sec" onClick={pull} disabled={syncing}>{syncing ? '가져오는 중…' : '나라장터 가져오기'}</button>
+            <button className="btn pri" onClick={pull} disabled={syncing}>{syncing ? '가져오는 중…' : '나라장터 가져오기'}</button>
             <button className="btn pri" onClick={() => setEdit('new')}>+ 입찰 등록</button>
           </>
         ) : undefined}

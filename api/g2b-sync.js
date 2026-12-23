@@ -15,6 +15,7 @@ const BASES = (process.env.G2B_BASE_URL ? [process.env.G2B_BASE_URL] : []).conca
   'https://apis.data.go.kr/1230000/ad/BidPublicInfoService',
 ])
 let goodBase = null
+let trace = [] // 진단용: 호출마다 결과코드·건수를 남긴다
 const OPS = [
   ['공사', 'getBidPblancListInfoCnstwkPPSSrch'],
   ['용역', 'getBidPblancListInfoServcPPSSrch'],
@@ -40,6 +41,7 @@ async function call(op, params, key) {
       continue // 주소가 맞지 않으면 다음 주소로
     }
     const head = j?.response?.header
+    trace.push({ op: op.replace('getBidPblancListInfo', '').replace('PPSSrch', ''), ind: params.indstrytyCd || '전체', win: String(params.inqryBgnDt || '').slice(0, 8), base: base.split('/').pop(), code: head?.resultCode, msg: head?.resultMsg, total: j?.response?.body?.totalCount })
     if (head && head.resultCode && head.resultCode !== '00') {
       if (head.resultCode === '03') { goodBase = base; return { items: [], total: 0 } } // 데이터 없음
       lastErr = new Error(`${op}: ${head.resultCode} ${head.resultMsg}`)
@@ -98,7 +100,8 @@ async function run(days, key, db) {
     const from = kst(now - Math.min(off + WINDOW_DAYS - 1, days - 1) * 86400_000)
     wins.push([stamp(from, false), stamp(to, true)])
   }
-  const report = { days, codes: CODES, fetched: 0, open: 0, added: 0, skipped: 0, errors: [] }
+  trace = []
+  const report = { days, codes: CODES, fetched: 0, open: 0, added: 0, skipped: 0, errors: [], trace: [], probe: null }
   const rows = new Map()
   for (const [kind, op] of OPS) {
     for (const code of CODES) {
@@ -118,6 +121,15 @@ async function run(days, key, db) {
       }
     }
   }
+  // 업종 필터 없이 같은 기간 공사 공고가 몇 건인지(필터가 문제인지 구분하기 위한 확인용)
+  if (report.fetched === 0) {
+    try {
+      const [bgn, end] = wins[0]
+      const r = await call(OPS[0][1], { inqryBgnDt: bgn, inqryEndDt: end, numOfRows: '1' }, key)
+      report.probe = { kind: '공사·업종필터없음', total: r.total }
+    } catch (e) { report.probe = { error: e instanceof Error ? e.message : String(e) } }
+  }
+  report.trace = trace.slice(0, 16)
   report.open = rows.size
   if (rows.size) {
     const list = [...rows.values()].map(({ _close, ...r }) => r)

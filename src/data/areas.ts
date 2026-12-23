@@ -46,6 +46,7 @@ export const AREAS: Area[] = [
     views: [
       { k: 'guide', t: '업무지침' },
       { k: 'ops-art', t: '사업관리' },
+      { k: 'ops-art-bids', t: '입찰관리' },
       { k: 'ops-art-field', t: '현장관리' },
       { k: 'ops-art-supplies', t: '재고관리' },
       { k: 'docs', t: '부서자료' },

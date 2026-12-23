@@ -1976,3 +1976,20 @@ main:has(#p-dashboard){max-width:1560px;padding-bottom:22px}
 main:has(#p-dashboard){padding-top:8px;padding-bottom:12px}
 #p-dashboard{min-height:calc(100vh - 80px)}
 #p-dashboard>.panel:first-of-type{margin-bottom:12px}
+
+/* 미술 · 입찰관리 */
+.bid-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:6px}
+.bid-sum>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-s);padding:13px 18px;box-shadow:var(--shadow-s)}
+.bid-sum em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.bid-sum b{display:block;margin-top:3px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.bid-sum .hot b{color:var(--danger)}
+.bid-tbl td,.bid-tbl th{text-align:center}
+.bid-tbl .bid-row:hover{background:var(--surface-2)}
+.bid-link{margin-left:8px;font-size:11.5px;font-weight:700;color:var(--brand-ink)}
+.bid-due{display:flex;flex-direction:column;align-items:center;gap:3px}
+.bid-due b{font-size:13px}
+.bid-dd{font-size:11px;font-weight:800;border-radius:999px;padding:1px 9px;background:var(--surface-2);color:var(--muted)}
+.bid-dd.soon{background:var(--warn-soft);color:var(--warn)}
+.bid-dd.hot{background:var(--danger-soft);color:var(--danger)}
+.bid-dd.late{background:var(--danger);color:#fff}
+@media(max-width:700px){.bid-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}

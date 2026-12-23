@@ -64,6 +64,8 @@ export default function ArtBids() {
   const [tab, setTab] = useState<'live' | 'done' | 'all'>('live')
   const [kw, setKw] = useState('')
   const [edit, setEdit] = useState<Bid | 'new' | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [syncMsg, setSyncMsg] = useState('')
 
   const q = useQuery<Bid[]>(async () => await supabase.from('art_bids').select('*').order('due_date', { ascending: true, nullsFirst: false }), [])
   const empQ = useQuery<Emp[]>(async () => await supabase.from('employees').select('id,name').eq('status', '재직').order('name'), [])
@@ -71,6 +73,29 @@ export default function ArtBids() {
   const empName = (id: string | null) => emps.find((e) => e.id === id)?.name ?? ''
   const all = q.data ?? []
 
+
+  // 나라장터(6475·1127) 공고 가져오기 — 서버 함수 /api/g2b-sync
+  const pull = async () => {
+    setSyncing(true)
+    setSyncMsg('')
+    try {
+      const { data } = await supabase.auth.getSession()
+      const r = await fetch('/api/g2b-sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ days: 30 }),
+      })
+      const j = await r.json().catch(() => null)
+      if (r.status === 501) setSyncMsg('아직 설정되지 않았습니다. Vercel 환경변수(G2B_SERVICE_KEY 등)를 확인하세요.')
+      else if (!r.ok || !j) setSyncMsg(j?.error || `오류(${r.status})`)
+      else if (j.errors?.length) setSyncMsg(`일부 실패: ${j.errors[0]}`)
+      else setSyncMsg(`최근 ${j.days}일 공고 ${j.fetched}건 조회 · 진행 중 ${j.open}건 · 새로 등록 ${j.added}건`)
+      if (j?.added) q.reload()
+    } catch (e) {
+      setSyncMsg(e instanceof Error ? e.message : String(e))
+    }
+    setSyncing(false)
+  }
 
   const list = useMemo(() => {
     const k = kw.trim()
@@ -94,8 +119,14 @@ export default function ArtBids() {
       <PageHead
         eyebrow="BID MANAGEMENT"
         title="입찰관리"
-        actions={canEdit ? <button className="btn pri" onClick={() => setEdit('new')}>+ 입찰 등록</button> : undefined}
+        actions={canEdit ? (
+          <>
+            <button className="btn sec" onClick={pull} disabled={syncing}>{syncing ? '가져오는 중…' : '나라장터 가져오기'}</button>
+            <button className="btn pri" onClick={() => setEdit('new')}>+ 입찰 등록</button>
+          </>
+        ) : undefined}
       />
+      {syncMsg && <div className="t-sub" style={{ margin: '0 4px 10px' }}>{syncMsg}</div>}
       <ErrorBanner error={q.error} table="art_bids (SQL 72 실행 필요)" />
 
       <div className="panel">

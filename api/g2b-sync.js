@@ -9,7 +9,12 @@ import { createClient } from '@supabase/supabase-js'
 
 export const config = { maxDuration: 60 }
 
-const BASE = 'https://apis.data.go.kr/1230000/ad/BidPublicInfoService'
+// 공공데이터포털 개발계정 화면의 End Point 는 .../ad/BidPublicInfoService02 — 안 되면 이전 주소로 한 번 더 시도
+const BASES = (process.env.G2B_BASE_URL ? [process.env.G2B_BASE_URL] : []).concat([
+  'https://apis.data.go.kr/1230000/ad/BidPublicInfoService02',
+  'https://apis.data.go.kr/1230000/ad/BidPublicInfoService',
+])
+let goodBase = null
 const OPS = [
   ['공사', 'getBidPblancListInfoCnstwkPPSSrch'],
   ['용역', 'getBidPblancListInfoServcPPSSrch'],
@@ -25,20 +30,29 @@ const str = (v) => (v == null ? '' : String(v).trim())
 
 async function call(op, params, key) {
   const qs = new URLSearchParams({ serviceKey: key, type: 'json', inqryDiv: '1', numOfRows: '200', ...params })
-  const r = await fetch(`${BASE}/${op}?${qs}`, { headers: { accept: 'application/json' } })
-  const txt = await r.text()
-  let j
-  try { j = JSON.parse(txt) } catch { throw new Error(`${op}: JSON 아님(${r.status}) ${txt.slice(0, 160).replace(/\s+/g, ' ')}`) }
-  const head = j?.response?.header
-  if (head && head.resultCode && head.resultCode !== '00') {
-    if (head.resultCode === '03') return { items: [], total: 0 } // 데이터 없음
-    throw new Error(`${op}: ${head.resultCode} ${head.resultMsg}`)
+  let lastErr = null
+  for (const base of goodBase ? [goodBase] : BASES) {
+    const r = await fetch(`${base}/${op}?${qs}`, { headers: { accept: 'application/json' } })
+    const txt = await r.text()
+    let j
+    try { j = JSON.parse(txt) } catch {
+      lastErr = new Error(`${op}: JSON 아님(${r.status}) ${txt.slice(0, 160).replace(/\s+/g, ' ')}`)
+      continue // 주소가 맞지 않으면 다음 주소로
+    }
+    const head = j?.response?.header
+    if (head && head.resultCode && head.resultCode !== '00') {
+      if (head.resultCode === '03') { goodBase = base; return { items: [], total: 0 } } // 데이터 없음
+      lastErr = new Error(`${op}: ${head.resultCode} ${head.resultMsg}`)
+      continue
+    }
+    goodBase = base
+    const body = j?.response?.body
+    let items = body?.items
+    if (items && !Array.isArray(items)) items = items.item ?? []
+    if (items && !Array.isArray(items)) items = [items]
+    return { items: items || [], total: Number(body?.totalCount || 0) }
   }
-  const body = j?.response?.body
-  let items = body?.items
-  if (items && !Array.isArray(items)) items = items.item ?? []
-  if (items && !Array.isArray(items)) items = [items]
-  return { items: items || [], total: Number(body?.totalCount || 0) }
+  throw lastErr || new Error(`${op}: 응답 없음`)
 }
 
 async function fetchAll(op, code, bgn, end, key) {

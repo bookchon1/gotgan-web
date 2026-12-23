@@ -1,4 +1,3 @@
 {
-  "crons": [{ "path": "/api/g2b-sync", "schedule": "0 22 * * *" }],
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

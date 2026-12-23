@@ -1,0 +1,23 @@
+# 나라장터 입찰공고 자동 수집 — 매일 한국시간 09:00 / 12:00 / 15:00 에 곳간 서버 함수를 호출한다.
+# (Vercel 무료 요금제는 하루 1번 예약만 가능해서 GitHub Actions 로 대신 실행)
+# 필요: 저장소 Settings > Secrets and variables > Actions 에 CRON_SECRET (Vercel 의 CRON_SECRET 과 같은 값)
+name: g2b-sync
+on:
+  schedule:
+    - cron: '0 0 * * *'   # 09:00 KST
+    - cron: '0 3 * * *'   # 12:00 KST
+    - cron: '0 6 * * *'   # 15:00 KST
+  workflow_dispatch: {}   # 수동 실행 버튼
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 곳간 입찰 수집 호출
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET 시크릿이 없습니다"; exit 1; fi
+          code=$(curl -sS -o out.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://gotgan-web-chi.vercel.app/api/g2b-sync)
+          echo "HTTP $code"; head -c 600 out.json; echo
+          [ "$code" = "200" ]
